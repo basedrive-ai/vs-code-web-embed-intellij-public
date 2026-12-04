@@ -16,6 +16,21 @@ panel next to it.
 same guide: ⚙ → **Guide** in the panel.
 **Want to know how it works and how it was built? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).**
 
+## Screenshots
+
+A new Claude Code tab next to IntelliJ's editor. The file open in IntelliJ already shows in Claude Code's context
+chip:
+
+![A new Claude Code tab in the VS Code Embed tool window, beside IntelliJ's editor](docs/images/screenshot-new-session.png)
+
+Claude at work: its edits and the commands it runs, with several conversations open as tabs:
+
+![Claude Code showing its edits to HelloWorldController.java and its test](docs/images/screenshot-claude-editing.png)
+
+Claude's answer. Its file links, such as `HelloWorldController.java`, open in IntelliJ's editor:
+
+![Claude Code's summary of the change, with links to the edited files](docs/images/screenshot-claude-answer.png)
+
 ## What it does
 
 - **A tool window with VS Code web** (**View → Tool Windows → VS Code Embed**). The plugin starts VS Code web for you
