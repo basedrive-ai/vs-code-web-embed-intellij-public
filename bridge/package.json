@@ -1,0 +1,51 @@
+{
+  "name": "vscode-embed-bridge",
+  "publisher": "vscodeembed",
+  "displayName": "VS Code Embed Bridge",
+  "description": "Part of VS Code Embed: opens files from VS Code web in your JetBrains IDE at the right line (through the IDE's MCP server), shows the IDE's current file to Claude Code, and keeps VS Code's editor out of sight until there is something to show in it.",
+  "version": "@VERSION@",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode it only shows VS Code's Workspace Trust page, so you can trust the folder and use Claude Code."
+    }
+  },
+  "contributes": {
+    "configuration": {
+      "title": "VS Code Embed",
+      "properties": {
+        "vscodeEmbed.showEditor": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show VS Code's editor beside Claude Code's tabs. Off: the editor is out of sight, and shows by itself while it has something to look at, such as an edit Claude proposes. This is what you last chose with Show Editor: a folder you chose in keeps its own choice, and a folder you open for the first time, not trusted yet, starts with the editor."
+        },
+        "vscodeEmbed.followIntelliJEditor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the IDE's current file and selected lines to Claude Code (in an editor that is out of sight), the way desktop VS Code shows the open file."
+        },
+        "vscodeEmbed.openFilesInIntelliJ": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open files in the IDE instead of VS Code (diffs and unsaved files stay in VS Code)."
+        },
+        "vscodeEmbed.mcpUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Leave empty: the bridge finds the IDE's MCP server by itself. Set it only to force an address, e.g. http://127.0.0.1:64342/stream."
+        }
+      }
+    },
+    "commands": [
+      { "command": "vscodeEmbed.toggleOpenInIntelliJ", "title": "VS Code Embed: Toggle Opening Files in the IDE" },
+      { "command": "vscodeEmbed.showEditor", "title": "VS Code Embed: Show Editor" },
+      { "command": "vscodeEmbed.hideEditor", "title": "VS Code Embed: Hide Editor" },
+      { "command": "vscodeEmbed.newClaudeTab", "title": "VS Code Embed: New Claude Code Tab" }
+    ]
+  }
+}

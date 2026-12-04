@@ -1,0 +1,114 @@
+<idea-plugin>
+  <id>ai.basedrive.vscodeembed</id>
+  <name>VS Code Embed</name>
+  <vendor email="basedrivetechnologies@gmail.com" url="https://basedrive.ai/">Basedrive Technologies</vendor>
+  <description><![CDATA[
+    <p>Use <b>Claude Code's VS Code panel inside IntelliJ IDEA</b>: the chat, diffs, @-mentions, recent chats and
+    everything else the Claude Code extension offers, in an IntelliJ tool window, working with IntelliJ's editor.</p>
+    <ul>
+      <li><b>A tab per conversation.</b> Work on several prompts at once: each Claude Code conversation is a tab, and
+          one button starts another.</li>
+      <li><b>All of VS Code web, without the editor in the way.</b> Its editor stays out of sight until there is
+          something to look at; one button shows it beside Claude Code.</li>
+      <li><b>Files open in IntelliJ.</b> File links in Claude's answers open in IntelliJ's editor at the right line,
+          with the referenced lines selected.</li>
+      <li><b>Context follows IntelliJ.</b> Claude Code sees the file and lines selected in IntelliJ's editor.</li>
+      <li><b>Add to Claude Code</b> (right-click, or Ctrl+Alt+K): selected lines, files and folders become
+          @-mentions in Claude Code's message box.</li>
+      <li><b>Review edits in place.</b> Claude's proposed changes show next to the chat while you review them.</li>
+    </ul>
+    <p><b>How it works:</b> the plugin starts VS Code web from your Visual Studio Code installation (on 127.0.0.1,
+    protected by a random token) and shows it with the Chromium engine bundled with the IDE. A small bridge extension
+    in VS Code web talks to IntelliJ through IntelliJ's built-in MCP server. Only pages on this machine, plus VS Code's
+    own webview frames, may load in the panel. No telemetry: nothing is sent anywhere by this plugin.</p>
+    <p><b>Getting started</b></p>
+    <ol>
+      <li>Install Visual Studio Code, if you don't have it.</li>
+      <li>Turn on IntelliJ's MCP server: <b>Settings | Tools | MCP Server</b> | <b>Enable MCP Server</b>.</li>
+      <li>Open <b>View | Tool Windows | VS Code Embed</b>. The panel lists anything that's missing, with a button for
+          each step, and moves on by itself when a step is done. The first start downloads VS Code web (a minute or two).</li>
+      <li>Install the Claude Code extension in VS Code web (the panel's <b>Install Claude Code</b> button) and sign in.</li>
+    </ol>
+    <p>The step-by-step guide, with everyday notes and troubleshooting, comes with the plugin: the panel's
+    gear menu | <b>Guide</b>, or <b>VS Code Embed: Guide</b> in Find Action. Works on macOS, Windows and Linux.</p>
+    <p><b>Beta.</b> This is a beta of version 1.0. Something doesn't work? The panel's gear menu |
+    <b>Copy Diagnostics</b>, and send it to basedrivetechnologies@gmail.com.</p>
+    <p>Unofficial. Not affiliated with or endorsed by Anthropic, Microsoft or JetBrains. Claude is a trademark of
+    Anthropic; Visual Studio Code is a trademark of Microsoft.</p>
+  ]]></description>
+
+  <dependencies>
+    <plugin id="com.intellij.modules.platform"/>
+    <plugin id="com.intellij.modules.jcef"/>
+    <module name="intellij.platform.ui.jcef"/>
+    <module name="intellij.libraries.jcef"/>
+    <plugin id="com.intellij.mcpServer"/>
+  </dependencies>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <registryKey key="vscodeembed.dev.tools" defaultValue="false"
+                 description="VS Code Embed, for development and tests: adds MCP tools that run VS Code commands and JavaScript in the panel and take pictures of it"/>
+    <toolWindow id="VS Code Embed"
+                anchor="right"
+                icon="/icons/toolWindow.svg"
+                factoryClass="dev.vscodeembed.browser.BrowserToolWindowFactory"/>
+    <notificationGroup id="VS Code Embed" displayType="BALLOON"/>
+    <notificationGroup id="VS Code Embed Tips" displayType="STICKY_BALLOON"/>
+    <postStartupActivity implementation="dev.vscodeembed.bridge.TrackEditor"/>
+  </extensions>
+
+
+  <extensions defaultExtensionNs="com.intellij.mcpServer">
+    <!-- Open a file at a line, Add to Claude Code, and the bridge's own (keyed) tool -->
+    <mcpToolset implementation="dev.vscodeembed.mcp.VsCodeEmbedMcpToolset"/>
+    <!-- For development and tests (scripts/e2e.py): only while the registry key vscodeembed.dev.tools is on -->
+    <mcpToolset implementation="dev.vscodeembed.mcp.VsCodeEmbedDevToolset"/>
+  </extensions>
+
+  <actions>
+    <action id="dev.vscodeembed.Reload" class="dev.vscodeembed.actions.ReloadAction"
+            text="VS Code Embed: Reload" description="Reload VS Code web in the VS Code Embed panel" icon="AllIcons.Actions.Refresh"/>
+    <action id="dev.vscodeembed.Restart" class="dev.vscodeembed.actions.RestartAction"
+            text="VS Code Embed: Restart VS Code Web" description="Stop and restart VS Code web (ends terminals and Claude tasks running in it)"
+            icon="AllIcons.Actions.Restart"/>
+    <action id="dev.vscodeembed.NewClaudeTab" class="dev.vscodeembed.actions.NewClaudeTabAction"
+            text="VS Code Embed: New Claude Code Tab" description="Start another Claude Code conversation in a tab of its own"
+            icon="AllIcons.Actions.OpenNewTab"/>
+    <action id="dev.vscodeembed.ShowEditor" class="dev.vscodeembed.actions.ShowEditorAction"
+            text="VS Code Embed: Show Editor" description="Show VS Code's editor beside Claude Code (otherwise it shows only while it has something to look at, such as an edit Claude proposes)"
+            icon="/icons/showEditor.svg"/>
+    <action id="dev.vscodeembed.InProcessMode" class="dev.vscodeembed.browser.InProcessMode$Toggle"
+            text="VS Code Embed: Chromium In-Process Mode (Smoother Scrolling)"
+            description="Run the IDE's embedded Chromium in-process: the panel scrolls smoothly (IDE-wide, needs a restart)"/>
+    <action id="dev.vscodeembed.KeepRunning" class="dev.vscodeembed.actions.KeepRunningAction"
+            text="VS Code Embed: Keep VS Code Web Running After the IDE Quits"
+            description="Terminals and Claude tasks in VS Code web survive an IDE restart. Restart VS Code Web still stops it"/>
+    <action id="dev.vscodeembed.Setup" class="dev.vscodeembed.actions.SetupAction"
+            text="VS Code Embed: Setup…" description="Show what VS Code Embed needs and whether it's in place"
+            icon="AllIcons.General.Settings"/>
+    <action id="dev.vscodeembed.Guide" class="dev.vscodeembed.actions.GuideAction"
+            text="VS Code Embed: Guide" description="Setting up, everyday use and troubleshooting: the guide that comes with the plugin, in an editor tab"
+            icon="AllIcons.Actions.Help"/>
+    <action id="dev.vscodeembed.OpenInBrowser" class="dev.vscodeembed.actions.OpenInBrowserAction"
+            text="VS Code Embed: Open in Browser"
+            description="Open this project's VS Code web in your browser, e.g. to sign in or to install an extension"
+            icon="AllIcons.General.Web"/>
+    <action id="dev.vscodeembed.CopyDiagnostics" class="dev.vscodeembed.actions.CopyDiagnosticsAction"
+            text="VS Code Embed: Copy Diagnostics"
+            description="Copy versions and the state of VS Code web, Claude Code and the MCP server, for a bug report"
+            icon="AllIcons.Actions.Copy"/>
+    <action id="dev.vscodeembed.AddToClaudeCode"
+            class="dev.vscodeembed.actions.AddToClaudeCodeAction"
+            text="Add to Claude Code"
+            description="Adds the selected lines, file or folders to Claude Code's message box in VS Code Embed"
+            icon="AllIcons.General.Add">
+      <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+      <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+      <add-to-group group-id="ChangesViewPopupMenu" anchor="last"/>
+      <keyboard-shortcut keymap="$default" first-keystroke="control alt K"/>
+      <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control alt K"/>
+      <keyboard-shortcut keymap="Mac OS X" first-keystroke="control alt K"/>
+    </action>
+  </actions>
+</idea-plugin>

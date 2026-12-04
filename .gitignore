@@ -1,0 +1,11 @@
+.gradle/
+build/
+.idea/
+.intellijPlatform/
+*.iml
+.kotlin/
+.DS_Store
+# signing keys and certificates never belong here (docs/PUBLISHING.md)
+*.pem
+*.crt
+*.key

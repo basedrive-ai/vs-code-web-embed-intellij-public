@@ -1,0 +1,53 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Kotlin tests and the bridge's Node tests, on every OS the plugin supports. There is no IDE at `ideaPath` on the
+  # runners, so the build downloads IntelliJ IDEA `ideaVersion` (gradle.properties).
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21 # runs Gradle; Gradle downloads the JDK 25 toolchain the plugin is compiled with
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew check
+        shell: bash
+
+  # The plugin zip, as a release would contain it.
+  plugin:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew buildPlugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vscode-embed
+          path: build/distributions/*.zip
+          if-no-files-found: error
