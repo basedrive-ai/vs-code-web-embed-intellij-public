@@ -11,9 +11,10 @@ panel next to it.
 > Not affiliated with or endorsed by Anthropic, Microsoft or JetBrains. "Claude" and "Claude Code" are trademarks of
 > Anthropic; "Visual Studio Code" of Microsoft; "IntelliJ IDEA" of JetBrains.
 
-**Install:** IntelliJ → **Settings → Plugins → Marketplace** → search **VS Code Embed**, or download the zip from
-[Releases](../../releases). **New here? Follow [SETUP.md](SETUP.md)** (about 10 minutes, once); the plugin carries the
-same guide: ⚙ → **Guide** in the panel.
+**Install:** VS Code Embed has been submitted to the JetBrains Marketplace and is waiting for approval. Until then,
+download `vscode-embed-<version>.zip` from [Releases](../../releases) and install it with **Settings → Plugins → ⚙ →
+Install Plugin from Disk…** ([SETUP step 2](SETUP.md#2-install-the-plugin)). **New here? Follow [SETUP.md](SETUP.md)**
+(about 10 minutes, once); the plugin carries the same guide: ⚙ → **Guide** in the panel.
 **Want to know how it works and how it was built? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).**
 
 ## Screenshots

@@ -31,11 +31,13 @@ class GuideTest {
     }
 
     @Test
-    fun `nothing in the guide leads to the plugin's repository, which not every reader can open`() {
+    fun `the guide leads to the plugin's repository only for its Releases page, where the plugin's zip is`() {
         val guide = Guide.text().orEmpty()
+        val releases = "(https://github.com/basedrive-ai/vs-code-web-embed-intellij-public/releases)"
         val toRepository = Regex("""\S*(github\.com|github\.io|vs-code-web-embed-intellij)\S*""", RegexOption.IGNORE_CASE)
             .findAll(guide).map { it.value }.toList()
-        assertEquals(emptyList<String>(), toRepository)
+        assertTrue(toRepository.any { releases in it }, "the guide says where the plugin's zip is")
+        assertEquals(emptyList<String>(), toRepository.filterNot { releases in it })
     }
 
     @Test

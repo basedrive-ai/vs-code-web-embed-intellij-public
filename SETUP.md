@@ -39,14 +39,22 @@ Good to know:
 
 ## 2. Install the plugin
 
-**From the Marketplace:** IntelliJ → **Settings → Plugins → Marketplace** → search **VS Code Embed** →
-**Install** → restart IntelliJ.
+> **Not on the Marketplace yet.** VS Code Embed has been submitted to the JetBrains Marketplace and is waiting for
+> JetBrains' approval. Until it is approved, searching for it under **Settings → Plugins → Marketplace** finds
+> nothing: install it from the release file instead.
 
-**Or from disk:**
+**From the release file** (works today):
 
-1. Have `vscode-embed-<version>.zip` at hand, as you got it (don't unzip it).
-2. IntelliJ → **Settings → Plugins → ⚙ (gear) → Install Plugin from Disk…** → pick the zip.
-3. Restart IntelliJ.
+1. Open the [Releases page](https://github.com/basedrive-ai/vs-code-web-embed-intellij-public/releases). In the
+   newest release, under **Assets**, download `vscode-embed-<version>.zip`. Not *Source code*: that one isn't the
+   plugin.
+2. Keep it as a zip: don't unzip it. Safari unzips downloads by itself: if you got a folder, turn off **Safari →
+   Settings → General → Open "safe" files after downloading** and download it again.
+3. IntelliJ → **Settings → Plugins → ⚙ (gear) → Install Plugin from Disk…** → pick the zip.
+4. Restart IntelliJ.
+
+**From the Marketplace** (once it is approved): IntelliJ → **Settings → Plugins → Marketplace** → search
+**VS Code Embed** → **Install** → restart IntelliJ.
 
 ## 3. Open VS Code Embed
 
@@ -135,8 +143,10 @@ opens it in an editor tab.
 
 ## Updating
 
-From the Marketplace, IntelliJ offers updates itself. From disk: download the new zip → **Install Plugin from Disk…**
-→ restart IntelliJ. The bridge updates itself.
+Installed from the release file: download the new zip from the
+[Releases page](https://github.com/basedrive-ai/vs-code-web-embed-intellij-public/releases) → **Install Plugin from
+Disk…** → restart IntelliJ (step 2). It replaces the version you have: no need to uninstall first. Once VS Code Embed
+is on the Marketplace, IntelliJ offers updates itself. The bridge updates itself.
 
 ## Troubleshooting
 
