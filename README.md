@@ -18,6 +18,10 @@ from [Releases](../../releases) and install it with **Settings → Plugins → �
 (about 10 minutes, once); the plugin carries the same guide: ⚙ → **Guide** in the panel.
 **Want to know how it works and how it was built? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).**
 
+## Demo
+
+[![Still from the demo video: Claude's answer in the VS Code Embed panel, and the lines it added selected in IntelliJ's editor](docs/images/demo-poster.png)](docs/images/demo.mp4)
+
 ## Screenshots
 
 A new Claude Code tab next to IntelliJ's editor. The file open in IntelliJ already shows in Claude Code's context
