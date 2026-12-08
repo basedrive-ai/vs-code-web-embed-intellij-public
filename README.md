@@ -20,7 +20,7 @@ from [Releases](../../releases) and install it with **Settings → Plugins → �
 
 ## Demo
 
-[![Still from the demo video: Claude's answer in the VS Code Embed panel, and the lines it added selected in IntelliJ's editor](docs/images/demo-poster.png)](docs/images/demo.mp4)
+![Demo: Claude adds an endpoint from the VS Code Embed panel, and a click on its file link opens the new lines in IntelliJ's editor](docs/images/demo.gif)
 
 ## Screenshots
 
