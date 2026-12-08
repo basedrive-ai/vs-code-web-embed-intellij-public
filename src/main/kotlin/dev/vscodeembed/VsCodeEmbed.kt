@@ -17,8 +17,8 @@ object VsCodeEmbed {
 object ActionIds {
     const val RELOAD = "dev.vscodeembed.Reload"
     const val RESTART = "dev.vscodeembed.Restart"
+    const val CLAUDE_ONLY = "dev.vscodeembed.ClaudeOnly"
     const val SHOW_EDITOR = "dev.vscodeembed.ShowEditor"
-    const val NEW_CLAUDE_TAB = "dev.vscodeembed.NewClaudeTab"
     const val IN_PROCESS_MODE = "dev.vscodeembed.InProcessMode"
     const val SETUP = "dev.vscodeembed.Setup"
     const val GUIDE = "dev.vscodeembed.Guide"
@@ -31,5 +31,7 @@ object ActionIds {
 object BridgeCommands {
     const val SHOW_EDITOR = "vscodeEmbed.showEditor"
     const val HIDE_EDITOR = "vscodeEmbed.hideEditor"
-    const val NEW_CLAUDE_TAB = "vscodeEmbed.newClaudeTab"
+
+    /** Closes VS Code's side bars and bottom panel: under Claude Code they left its panel no room (CoverEditor). */
+    const val MAKE_ROOM = "vscodeEmbed.makeRoom"
 }

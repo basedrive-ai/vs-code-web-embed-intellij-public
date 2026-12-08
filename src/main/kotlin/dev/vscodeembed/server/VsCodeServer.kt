@@ -7,6 +7,7 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.logger
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -86,14 +87,15 @@ class VsCodeServer : Disposable {
     /**
      * Makes sure VS Code web is up and serving VS Code, and returns its address (`http://127.0.0.1:<port>`): uses the
      * one this plugin started earlier (in this IDE or another) or starts one, waits until it accepts connections, then
-     * until it serves VS Code itself. The first time, `serve-web` downloads VS Code's server (up to a minute or two)
-     * and meanwhile answers with a bare "downloading" page; [progress] hears about that. Installs the bridge before
+     * until it serves VS Code itself. The first time, `serve-web` downloads VS Code's server (a few minutes: 3 to 5
+     * is common) and meanwhile answers with a bare "downloading" page; [onDownload] hears about that: first that it
+     * began, then how far it is each time that changes (null as long as VS Code hasn't said). Installs the bridge before
      * the page first loads. Blocking: call off the EDT.
      *
      * @throws IOException with a message for the user if it can't be started
      */
     @Throws(IOException::class)
-    fun ensureRunning(progress: (String) -> Unit = {}): String = starting.withLock {
+    fun ensureRunning(onDownload: (Download?) -> Unit = {}): String = starting.withLock {
         if (closing) throw IOException("The IDE is closing.")
         val own = owned?.takeIf { it.process.isAlive }
         val elsewhere = if (own == null) startedElsewhere() else null
@@ -105,7 +107,7 @@ class VsCodeServer : Disposable {
             else -> start().let { process = it.process; port = it.port }
         }
         waitUntil(process, START_TIMEOUT_MS, "start") { isListening(port) }
-        waitUntilServed(process, port, progress)
+        waitUntilServed(process, port, onDownload)
         // the first time ever, VS Code's server (and its command line, which installs the bridge) exists only now
         VsCodeBridge.ensureInstalled()
         servedPort = port
@@ -135,7 +137,7 @@ class VsCodeServer : Disposable {
     }
 
     /** Asks for VS Code's page (which also starts the first-time download) until it comes, rather than "downloading". */
-    private fun waitUntilServed(running: Process?, port: Int, progress: (String) -> Unit) {
+    private fun waitUntilServed(running: Process?, port: Int, onDownload: (Download?) -> Unit) {
         // HTTP/1.1: Java's default asks to upgrade to HTTP/2, and serve-web takes any Upgrade header for a WebSocket
         // (and answers 503)
         val client = HttpClient.newBuilder()
@@ -144,6 +146,7 @@ class VsCodeServer : Disposable {
             .followRedirects(HttpClient.Redirect.NEVER)
             .build()
         var downloading = false
+        var reported: Download? = null
         var otherAnswerSince = 0L
         waitUntil(running, DOWNLOAD_TIMEOUT_MS, "download VS Code's server") {
             val response = try {
@@ -161,8 +164,10 @@ class VsCodeServer : Disposable {
                     "VS Code web couldn't download its server. Check your internet connection, then press Reload. Details: $LOG_FILE",
                 )
                 Answer.DOWNLOADING -> {
-                    if (!downloading) progress("Downloading VS Code web: first start only, this takes a minute or two …")
+                    val now = downloadIn(tailOf(LOG_FILE)) ?: reported
+                    if (!downloading || now != reported) onDownload(now)
                     downloading = true
+                    reported = now
                     otherAnswerSince = 0
                     false
                 }
@@ -210,7 +215,11 @@ class VsCodeServer : Disposable {
         val cli = VsCodeCli.find() ?: throw IOException(VsCodeCli.notFoundMessage)
         VsCodeBridge.ensureInstalled() // before the server starts, so its extension host loads the bridge
         val port = choosePort(ServerRecord.read(RECORD_FILE)?.port, ::isFree, ::anyFreePort)
-        val builder = commandLine(cli, "serve-web", "--host", HOST, "--port", port.toString(), "--connection-token-file", TOKEN_FILE.toString())
+        // --log trace: the only level at which VS Code's CLI says how far its first-time download is ([downloadIn])
+        val builder = commandLine(
+            cli, "serve-web", "--host", HOST, "--port", port.toString(), "--connection-token-file", TOKEN_FILE.toString(),
+            "--log", "trace",
+        )
             .redirectErrorStream(true)
             .redirectOutput(ProcessBuilder.Redirect.to(LOG_FILE.toFile()))
         LOG.info("Starting VS Code web: ${builder.command().joinToString(" ")}")
@@ -293,6 +302,29 @@ class VsCodeServer : Disposable {
         private const val DOWNLOAD_TIMEOUT_MS = 10 * 60_000L
         private const val POLL_MS = 500L
         private const val KEEP_RUNNING_KEY = "dev.vscodeembed.keepRunning"
+
+        /**
+         * What VS Code's CLI writes as its download goes on, with `--log trace`: `Downloading server:
+         * 2105344/252625618 (1%)`, bytes so far and in all (0 if the server didn't say), some hundred times.
+         */
+        private val DOWNLOAD_LINE = Regex("""Downloading server: (\d+)/(\d+)""")
+
+        /** How far the download is by the newest such line in [log] (the end of `serve-web`'s output); null: none. */
+        internal fun downloadIn(log: String): Download? {
+            val (done, total) = DOWNLOAD_LINE.findAll(log).lastOrNull()?.destructured ?: return null
+            return Download(done.toLongOrNull() ?: return null, total.toLongOrNull() ?: return null)
+        }
+
+        /** The last [bytes] of [file], which `serve-web` is writing; empty if it can't be read. */
+        internal fun tailOf(file: Path, bytes: Int = 4096): String = try {
+            RandomAccessFile(file.toFile(), "r").use { log ->
+                val from = (log.length() - bytes).coerceAtLeast(0)
+                log.seek(from)
+                ByteArray((log.length() - from).toInt()).also(log::readFully).toString(Charsets.UTF_8)
+            }
+        } catch (e: IOException) {
+            ""
+        }
 
         /** What `serve-web` answers while it downloads VS Code's server, the first time; and if that fails. */
         private const val DOWNLOADING = "Visual Studio Code Server is downloading"
@@ -394,4 +426,13 @@ class VsCodeServer : Disposable {
         /** A port nothing uses now, from the system. */
         internal fun anyFreePort(): Int = ServerSocket(0, 1, InetAddress.getByName(HOST)).use { it.localPort }
     }
+}
+
+/** How far VS Code web's first-time download is: [done] of [total] bytes; [total] is 0 if VS Code doesn't know it. */
+data class Download(val done: Long, val total: Long) {
+    /** 0 to 100, or null without a total. */
+    val percent: Int? get() = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else null
+
+    /** Everything has come: VS Code unpacks it now, then starts. */
+    val complete: Boolean get() = total > 0 && done >= total
 }

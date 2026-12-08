@@ -47,6 +47,9 @@ const FOCUS_GROUP = ['workbench.action.focusFirstEditorGroup', 'workbench.action
 // - override TEXT_EDITOR_ONLY (EditorResolution.EXCLUSIVE_ONLY): the text editor, as the API's showTextDocument
 //   opens files, not another editor registered for the file's type (a notebook's, say);
 // - selectionRevealType REVEAL_IF_OUTSIDE (TextEditorSelectionRevealType.CenterIfOutsideViewport).
+// makeRoom(): VS Code's parts that keep their smallest size when the window is small, and leave the editor area what
+// remains. Closed, each is a click away in VS Code (its activity bar and View menu), with what was in it.
+const ROOM_TAKERS = ['workbench.action.closeSidebar', 'workbench.action.closeAuxiliaryBar', 'workbench.action.closePanel'];
 const RUN_COMMANDS = 'runCommands';
 const OPEN_EDITOR = '_workbench.open';
 const ACTIVATE = 1;
@@ -273,10 +276,7 @@ async function startLayout(context) {
     const files = allTabs().filter((t) => t.input instanceof vscode.TabInputText && !t.isDirty && (!mirror || !sameFile(t, mirror.uri)));
     if (files.length) await vscode.window.tabGroups.close(files, true).then(undefined, ignore('close file tabs'));
   }
-  if (!claudeTab()) {
-    await run(FOCUS_GROUP[0]);
-    await run(CLAUDE.openLast);
-  }
+  await openClaude();
   await ensureLayout(true);
 }
 
@@ -343,20 +343,47 @@ function scheduleLayout() {
   layoutTimer = setTimeout(() => ensureLayout(false).catch((e) => log.warn(`layout: ${e.message}`)), LAYOUT_DEBOUNCE_MS);
 }
 
-/** Commands vscodeEmbed.showEditor / hideEditor, and the panel's Show Editor button. */
+/**
+ * Commands vscodeEmbed.showEditor / hideEditor, and the panel's two view buttons: Show Editor, and Claude Code Only.
+ * Asked for Claude Code only with no Claude Code tab open (you closed the last one), it opens one as at start-up:
+ * the button is how you get to Claude Code.
+ */
 async function setShowEditor(show) {
   await extension.workspaceState.update(SHOW_EDITOR_HERE, show); // for this folder
   await cfg().update('showEditor', show, GLOBAL());              // and for folders you haven't chosen in yet
-  if (vscode.workspace.isTrusted) await ensureLayout(true);
-  else await tellView(untrustedView()); // no Claude Code to lay out yet: the button shows what it will be
+  if (!vscode.workspace.isTrusted) {
+    await tellView(untrustedView()); // no Claude Code to lay out yet: the buttons show what it will be
+    return;
+  }
+  if (!show) await openClaude();
+  await ensureLayout(true);
+}
+
+/** A Claude Code tab if none is open: the last conversation, in Claude Code's group. */
+async function openClaude() {
+  if (claudeTab()) return;
+  await run(FOCUS_GROUP[0]);
+  await run(CLAUDE.openLast);
 }
 
 
-/** Command vscodeEmbed.newClaudeTab, and the panel's New Claude Code Tab button: another conversation, in a tab of its own. */
+/** Command vscodeEmbed.newClaudeTab (VS Code's command palette): another conversation, in a tab of its own. */
 async function newClaudeTab() {
   const claude = claudeTab();
   await run(FOCUS_GROUP[(claude ? claude.group.viewColumn : 1) - 1]);
   await vscode.commands.executeCommand(CLAUDE.newTab);
+}
+
+/**
+ * Command vscodeEmbed.makeRoom, from the plugin: Claude Code's panel has no room. In a window too narrow for all of
+ * them, VS Code gives its side bars their smallest width (some 170 px each) and the editor area what remains, down to
+ * nothing: it then hides the webviews in it, Claude Code's among them, and the panel the plugin draws over VS Code is
+ * empty. Under Claude Code the side bars and the bottom panel are of no use, so they are closed; nothing else is the
+ * plugin's to close, and at any other time they stay as you left them.
+ */
+async function makeRoom() {
+  for (const command of ROOM_TAKERS) await run(command);
+  log.info('VS Code\'s side bars and bottom panel left no room for Claude Code: closed them');
 }
 
 /**
@@ -461,7 +488,7 @@ async function collectEvents(isStopped) {
 }
 
 /**
- * Runs VS Code commands sent by the plugin and reports each result back: its own buttons (Show Editor, New Claude Code Tab), and,
+ * Runs VS Code commands sent by the plugin and reports each result back: its own buttons (Claude Code Only, Show Editor), and,
  * while the IDE's registry key vscodeembed.dev.tools is on, commands from its development tools.
  */
 function runCommands(mcp, commands) {
@@ -769,6 +796,7 @@ function activate(context) {
     vscode.commands.registerCommand('vscodeEmbed.showEditor', () => setShowEditor(true)),
     vscode.commands.registerCommand('vscodeEmbed.hideEditor', () => setShowEditor(false)),
     vscode.commands.registerCommand('vscodeEmbed.newClaudeTab', newClaudeTab),
+    vscode.commands.registerCommand('vscodeEmbed.makeRoom', makeRoom),
     vscode.commands.registerCommand('vscodeEmbed.toggleOpenInIntelliJ', async () => {
       const on = !cfg().get('openFilesInIntelliJ');
       await cfg().update('openFilesInIntelliJ', on, vscode.ConfigurationTarget.Global);

@@ -39,11 +39,11 @@ Good to know:
 
 ## 2. Install the plugin
 
-> **Not on the Marketplace yet.** VS Code Embed has been submitted to the JetBrains Marketplace and is waiting for
-> JetBrains' approval. Until it is approved, searching for it under **Settings → Plugins → Marketplace** finds
-> nothing: install it from the release file instead.
+**From the Marketplace:** IntelliJ → **Settings → Plugins → Marketplace** → search **VS Code Embed** → **Install** →
+restart IntelliJ.
 
-**From the release file** (works today):
+**From the release file**, for a version the Marketplace doesn't have yet (JetBrains reviews every update before it
+appears there, which takes a couple of working days):
 
 1. Open the [Releases page](https://github.com/basedrive-ai/vs-code-web-embed-intellij-public/releases). In the
    newest release, under **Assets**, download `vscode-embed-<version>.zip`. Not *Source code*: that one isn't the
@@ -52,9 +52,6 @@ Good to know:
    Settings → General → Open "safe" files after downloading** and download it again.
 3. IntelliJ → **Settings → Plugins → ⚙ (gear) → Install Plugin from Disk…** → pick the zip.
 4. Restart IntelliJ.
-
-**From the Marketplace** (once it is approved): IntelliJ → **Settings → Plugins → Marketplace** → search
-**VS Code Embed** → **Install** → restart IntelliJ.
 
 ## 3. Open VS Code Embed
 
@@ -70,8 +67,11 @@ The panel checks what it needs and shows a short **Set up VS Code Embed** list i
 The list updates by itself as you finish a step, and VS Code appears when all three are ready. **Continue Anyway**
 opens VS Code with what there is. To see the list again later: ⚙ (the panel's gear menu) → **Setup…**
 
-The first time, the panel shows *Downloading VS Code web* for a minute or two while VS Code downloads its web server.
-Then VS Code appears with Claude Code filling the view.
+The first time, the panel shows *Downloading VS Code web*, with a progress bar, while VS Code downloads its web
+version (some 250 MB). That is Microsoft's software, VS Code Server, which your VS Code downloads itself from
+Microsoft's servers: VS Code Embed downloads nothing of its own. It takes a few minutes, often 3 to 5 depending on your
+connection, and happens once. There is nothing to do but wait, and you can go on working in the IDE meanwhile: VS Code
+appears by itself, with Claude Code filling the view.
 
 **"Do you trust the authors of the files in this folder?"** (VS Code's *Restricted Mode* prompt) appears the first
 time VS Code web opens a project. Choose **Yes, I trust the authors**, for a project you trust. In Restricted Mode,
@@ -115,17 +115,20 @@ opens it in an editor tab.
   across IntelliJ restarts: ⚙ → **Keep VS Code Web Running After the IDE Quits**. **Restart** still stops it.
 - **↻ Reload** reloads the view (and starts VS Code web if it stopped). **Restart** (title bar or ⚙) stops and starts
   VS Code web: use it if things go wonky.
-- **Show Editor** (the first button in the title bar): VS Code's editor beside Claude Code, until you press it
-  again. Without it the editor is out of sight and shows by itself while it has something to look at, such as an
-  edit Claude proposes. Each project keeps its own choice. A project you open for the first time, which VS Code
-  doesn't trust yet, starts with the editor showing: all of VS Code, for what a new folder asks first (trusting it,
-  signing in, the extensions it recommends). Press **Show Editor** to have Claude Code only.
-- **Several conversations**: each is a tab. **New Claude Code Tab** (the second button) starts another; Claude
-  Code's 🕘 button reopens earlier ones.
+- **The two view buttons** (the first two in the title bar; the one for the view you are in is pressed):
+  **Claude Code Only** (the chat icon) has Claude Code fill the view: VS Code's editor is out of sight, and shows by
+  itself while it has something to look at, such as an edit Claude proposes. **Show Editor** (the window icon) shows
+  all of VS Code, its editor beside Claude Code. Each project keeps its own choice. A project you open for the first
+  time, which VS Code doesn't trust yet, starts with the editor showing: all of VS Code, for what a new folder asks
+  first (trusting it, signing in, the extensions it recommends). Press **Claude Code Only** to have Claude Code only.
+- **Several conversations**: each is a tab. Claude Code's own button at the right end of its tab strip
+  (**Claude Code: Open**) starts another; Claude Code's 🕘 button reopens earlier ones.
 - **VS Code's bars**: with **Show Editor** the view is all of VS Code web (Explorer, Extensions, terminal, status
   bar); hide what you don't want from VS Code's own **View → Appearance** menu. Without it, Claude Code's tabs and
   panel fill the whole view, over all of that: what is open in VS Code stays open under them and is there again
-  with **Show Editor**. VS Code's command palette (Cmd+Shift+P), menus, dialogs and notifications show over Claude
+  with **Show Editor**. One exception: in a view too narrow for them (some 400 px with both of VS Code's side bars
+  open), the side bars would leave Claude Code no room, so VS Code Embed closes them and the bottom panel; with
+  **Show Editor** they are a click away in VS Code's activity bar. VS Code's command palette (Cmd+Shift+P), menus, dialogs and notifications show over Claude
   Code either way.
 - **Claude sees your IntelliJ editor**: the current file or selected lines show in Claude Code's context chip.
 - **Everything else in VS Code**: Cmd+Shift+P. The buttons are there too: **VS Code Embed: New Claude Code Tab**,
@@ -135,18 +138,23 @@ opens it in an editor tab.
   your own computer). Use your computer's own dictation in Claude's message box (macOS: press 🌐/fn twice), or
   Claude Code in desktop VS Code or the `claude` CLI (`/voice`).
 - **Smooth scrolling**: IntelliJ runs its embedded Chromium in a separate process by default, which makes the view
-  scroll slowly. The first time the view opens, VS Code Embed offers **Switch to in-process mode** (an IDE-wide setting,
-  after a restart); later: ⚙ → **Chromium In-Process Mode (Smoother Scrolling)**. In-process, the view is a native
+  scroll slowly. So the first time the view opens, VS Code Embed turns on the IDE's in-process mode and tells you: it
+  is an IDE-wide setting and takes effect after a restart (**Restart IDE** on the notification; **Keep Out-of-Process
+  Mode** leaves the IDE as it was). Later: ⚙ → **Chromium In-Process Mode (Smoother Scrolling)**. In-process, the view is a native
   Chromium view and scrolls like a browser. On a Mac, the view then says **Waiting for the IDE to finish starting …**
   for a few seconds after the IDE starts (30 at most): loading Chromium into an IDE that is still starting can crash
   it. **Show Now** on that page skips the wait.
 
 ## Updating
 
-Installed from the release file: download the new zip from the
+Installed from the Marketplace: IntelliJ offers updates itself (**Settings → Plugins → Installed**). A new version gets
+there a couple of working days after its release, once JetBrains has reviewed it.
+
+Installed from the release file, or not waiting for that: download the new zip from the
 [Releases page](https://github.com/basedrive-ai/vs-code-web-embed-intellij-public/releases) → **Install Plugin from
-Disk…** → restart IntelliJ (step 2). It replaces the version you have: no need to uninstall first. Once VS Code Embed
-is on the Marketplace, IntelliJ offers updates itself. The bridge updates itself.
+Disk…** → restart IntelliJ (step 2). It replaces the version you have: no need to uninstall first.
+
+Either way, the bridge updates itself.
 
 ## Troubleshooting
 
@@ -157,11 +165,11 @@ is on the Marketplace, IntelliJ offers updates itself. The bridge updates itself
 | File links open in VS Code | IntelliJ's MCP server is off (⚙ → **Setup…**), or VS Code web hasn't loaded the bridge: ↻ Reload. |
 | Claude Code isn't visible, or a chat from 🕘 doesn't show | Press ↻ Reload. Still wrong: **Restart**. |
 | VS Code's bars show around Claude Code, or a strip of its editor below it | Press ↻ Reload. If it stays, a VS Code update changed its page: please report it with ⚙ → **Copy Diagnostics**. Everything still works. |
-| VS Code's bars are gone while the editor is hidden | As meant: Claude Code fills the whole view then. **Show Editor** shows all of VS Code. |
+| VS Code's bars are gone in the **Claude Code Only** view | As meant: Claude Code fills the whole view then. **Show Editor** shows all of VS Code. |
 | Parts of VS Code are missing with **Show Editor** on (tabs, title bar, status bar, activity bar) | They are hidden in VS Code itself: its **View → Appearance** menu shows them again. |
-| No Claude Code tab is open | **New Claude Code Tab** in the title bar. |
+| No Claude Code tab is open | **Claude Code Only** in the title bar opens one. |
 | Claude says it has no IntelliJ tools | Claude Code isn't connected to IntelliJ's MCP server, or the server is off (both in step 1). Check with `claude mcp list`; then start a new chat. |
-| Scrolling is slow | ⚙ → **Chromium In-Process Mode (Smoother Scrolling)** → **Restart IDE**. |
+| Scrolling is slow | The IDE hasn't restarted since VS Code Embed turned on in-process mode, or the mode is off: ⚙ → **Chromium In-Process Mode (Smoother Scrolling)** (ticked = on) → **Restart IDE**. |
 | A notification of the IDE over the view can't be clicked (in-process mode) | It should react as anywhere else. Should one not: the same notification is in the IDE's **Notifications** tool window (the bell in the tool window bar), and please report it. |
 | The IDE crashes a few seconds after it starts (Mac, in-process mode) | Start it again: it happens only at the moment Chromium is loaded, once per start, and the view waits for a quiet moment to do it, which makes it rare. If it keeps happening, turn off ⚙ → **Chromium In-Process Mode** (scrolling is slow then) and please report it. |
 | "Only opens local pages" | By design: use **Open in system browser** in the notification. |

@@ -53,6 +53,9 @@ class BrowserPanel(private val project: Project) : JPanel(CardLayout()), Disposa
     private var coverEditor: CoverEditor? = null
     private var links: LinkInterceptor? = null
 
+    /** Reads VS Code's background colour for [SteadySize], which holds the browser. */
+    private var pageBackground: PageBackground? = null
+
     /** Dev tool (see [FrameScripts]); null until the page is shown. */
     var frameScripts: FrameScripts? = null
         private set
@@ -165,18 +168,18 @@ class BrowserPanel(private val project: Project) : JPanel(CardLayout()), Disposa
         isEditorShown = mode == EDITOR
         val cover = mode == CLAUDE
         coverWanted = cover
-        ApplicationManager.getApplication().invokeLater({ coverEditor?.setCover(cover) }, ModalityState.any())
+        ApplicationManager.getApplication().invokeLater({
+            coverEditor?.setCover(cover)
+            pageBackground?.read() // VS Code's theme may have changed meanwhile
+        }, ModalityState.any())
     }
 
-    /** The Show Editor button: asks the bridge to put the editor beside Claude Code, or back under it. */
+    /** The view buttons: asks the bridge to put the editor beside Claude Code (Show Editor), or back under it (Claude Code Only). */
     fun showEditor(show: Boolean) {
         isEditorShown = show // shown at once; the bridge confirms through [setView]
         val both = setOf(BridgeCommands.SHOW_EDITOR, BridgeCommands.HIDE_EDITOR)
         project.service<BridgeEvents>().post(if (show) BridgeCommands.SHOW_EDITOR else BridgeCommands.HIDE_EDITOR, both)
     }
-
-    /** The New Claude Code Tab button: another conversation, in a tab of its own. */
-    fun newClaudeTab() = project.service<BridgeEvents>().post(BridgeCommands.NEW_CLAUDE_TAB)
 
     /** From the bridge: whether Claude Code's file links open in the IDE, straight from the panel ([LinkInterceptor]). */
     fun setLinksToIde(toIde: Boolean) {
@@ -209,7 +212,13 @@ class BrowserPanel(private val project: Project) : JPanel(CardLayout()), Disposa
             }
             IdeLink.write(project) // where the bridge finds this IDE: before VS Code web loads
             val url = try {
-                val base = VsCodeServer.getInstance().ensureRunning { progress -> ui { showPage(SetupPage.message(progress, busy = true)) } }
+                var downloadPage: SetupPage.DownloadPage? = null // the EDT's
+                val base = VsCodeServer.getInstance().ensureRunning { download ->
+                    ui {
+                        val shown = downloadPage ?: SetupPage.DownloadPage().also { downloadPage = it; showPage(it.component) }
+                        shown.show(download)
+                    }
+                }
                 "$base/?${folderParam()}tkn=${encode(VsCodeServer.token())}"
             } catch (e: IOException) {
                 ui { showError("Couldn't start VS Code web. ${e.message.orEmpty()}") }
@@ -327,9 +336,11 @@ class BrowserPanel(private val project: Project) : JPanel(CardLayout()), Disposa
             .build()
         this.browser = browser
         Disposer.register(this, browser)
-        InProcessMode.offer(project)
+        InProcessMode.applyDefault(project)
 
-        val coverEditor = CoverEditor(browser).also { this.coverEditor = it }
+        // no room for Claude Code's panel under the cover: the bridge closes what takes it (VS Code's side bars)
+        val coverEditor = CoverEditor(browser) { project.service<BridgeEvents>().post(BridgeCommands.MAKE_ROOM) }
+            .also { this.coverEditor = it }
         val links = LinkInterceptor(project, browser).also { this.links = it }
         frameScripts = FrameScripts(browser) // idle unless the dev tools are on (FrameScripts.enabled)
         coverWanted?.let(coverEditor::setCover)
@@ -345,7 +356,10 @@ class BrowserPanel(private val project: Project) : JPanel(CardLayout()), Disposa
         // a native view takes the mouse from the IDE's notifications over it
         if (!browser.isOffScreenRendering) MouseOverBrowser(browser.component, this)
 
-        add(browser.component, BROWSER_CARD)
+        // a new size only once a resize has stopped: Chromium lays the page out once, not for every step of a drag
+        val steadySize = SteadySize(browser.component, nativeView = !browser.isOffScreenRendering)
+        pageBackground = PageBackground(browser, steadySize::setPageBackground)
+        add(steadySize, BROWSER_CARD)
         (layout as CardLayout).show(this, BROWSER_CARD)
         revalidate()
         repaint()

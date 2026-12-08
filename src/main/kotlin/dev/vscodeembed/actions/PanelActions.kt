@@ -53,29 +53,23 @@ class CopyDiagnosticsAction : PanelAction() {
     override fun perform(panel: BrowserPanel) = panel.copyDiagnostics()
 }
 
-/** Another Claude Code conversation, in a tab of its own beside the ones that are open. */
-class NewClaudeTabAction : PanelAction() {
-
-    override fun update(e: AnActionEvent) {
-        e.presentation.isEnabled = BrowserPanel.of(e.project)?.isShowingVsCode == true
-    }
-
-    override fun perform(panel: BrowserPanel) = panel.newClaudeTab()
-}
-
 /**
- * VS Code's editor beside Claude Code's tabs: pressed, it stays there; not pressed, it is out of sight, and shows by
- * itself while it has something to look at (an edit Claude proposes, a preview). The bridge arranges VS Code and
- * reports the view back through [BrowserPanel.setView].
+ * The title bar's two view buttons, of which one is pressed: the view the panel is in. A press of the other switches;
+ * there is a button for each view so that it shows there are two (one button that was pressed or not didn't).
+ * The bridge arranges VS Code and reports the view back through [BrowserPanel.setView].
  */
-class ShowEditorAction : ToggleAction(), DumbAware {
+abstract class ViewAction(private val editor: Boolean) : ToggleAction(), DumbAware {
 
     override fun getActionUpdateThread() = ActionUpdateThread.EDT
 
-    override fun isSelected(e: AnActionEvent) = BrowserPanel.of(e.project)?.isEditorShown == true
+    override fun isSelected(e: AnActionEvent) = BrowserPanel.of(e.project)?.let { it.isEditorShown == editor } == true
 
     override fun setSelected(e: AnActionEvent, state: Boolean) {
-        BrowserPanel.of(e.project)?.showEditor(state)
+        val panel = BrowserPanel.of(e.project) ?: return
+        // The pressed button stays pressed. Show Editor then has nothing to do; Claude Code Only still asks the
+        // bridge, which opens a Claude Code tab if none is open (the view is all of VS Code then).
+        if (editor && panel.isEditorShown) return
+        panel.showEditor(editor)
     }
 
     override fun update(e: AnActionEvent) {
@@ -83,6 +77,15 @@ class ShowEditorAction : ToggleAction(), DumbAware {
         e.presentation.isEnabled = BrowserPanel.of(e.project)?.isShowingVsCode == true
     }
 }
+
+/**
+ * Claude Code only: its tabs and panel fill the view. VS Code's editor is out of sight, and shows by itself while it
+ * has something to look at (an edit Claude proposes, a preview).
+ */
+class ClaudeOnlyAction : ViewAction(editor = false)
+
+/** All of VS Code web: its editor stays beside Claude Code's tabs. */
+class ShowEditorAction : ViewAction(editor = true)
 
 /**
  * ⚙ menu: leave VS Code web running when the IDE quits, so terminals and Claude tasks in it survive an IDE restart.

@@ -5,18 +5,22 @@ import com.intellij.ide.BrowserUtil
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.application.ApplicationNamesInfo
 import com.intellij.ui.AnimatedIcon
+import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
+import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.TopGap
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import dev.vscodeembed.bridge.IdeLink
 import dev.vscodeembed.server.ClaudeCodeExtension
+import dev.vscodeembed.server.Download
 import dev.vscodeembed.server.VsCodeCli
 import dev.vscodeembed.server.VsCodeServer
 import java.awt.GridBagLayout
 import javax.swing.JComponent
 import javax.swing.JPanel
+import javax.swing.JProgressBar
 import javax.swing.ScrollPaneConstants
 
 /** What VS Code Embed needs, as found on this machine. Checking reads files and settings only: call it off the EDT. */
@@ -70,6 +74,50 @@ internal object SetupPage {
             row { for (action in actions) button(action.text) { action.run() } }
         }
     })
+
+    /**
+     * The page for VS Code web's first-time download, which can take five minutes with nothing else to see. It says
+     * how far the download is ([show]), whose software it is and who downloads it (Microsoft's, VS Code itself: not
+     * this plugin), that it happens once, how long it takes, and that there is nothing to do but wait.
+     */
+    class DownloadPage {
+        private val bar = JProgressBar(0, 100).apply { isIndeterminate = true }
+        private val status = JBLabel(downloadStatus(null))
+
+        val component: JComponent = centered(panel {
+            row { label("Downloading VS Code web").applyToComponent { font = JBFont.h3().asBold() } }
+            row { cell(bar).align(AlignX.FILL) }
+            row { cell(status) }
+            row { text(DOWNLOAD_WHOSE, maxLineLength = LINE) }.topGap(TopGap.SMALL)
+            row { text(DOWNLOAD_WAIT, maxLineLength = LINE) }
+        })
+
+        /** How far the download is now; null: VS Code hasn't said (yet, or at all: a server started without `--log trace`). */
+        fun show(download: Download?) {
+            val percent = download?.percent
+            bar.isIndeterminate = download == null || percent == null || download.complete // unpacking has no measure
+            if (percent != null) bar.value = percent
+            status.text = downloadStatus(download)
+        }
+    }
+
+    internal const val DOWNLOAD_WHOSE = "This is Visual Studio Code's own web version (VS Code Server), made by Microsoft. " +
+        "Your VS Code is downloading it itself, from Microsoft's servers. It is not VS Code Embed's software: the " +
+        "plugin only asked VS Code to start it, and downloads nothing of its own."
+    internal const val DOWNLOAD_WAIT = "This happens once and takes a few minutes, often 3 to 5 depending on your " +
+        "connection. There is nothing you need to do: Claude Code opens here by itself when it is done, and you can " +
+        "go on working in the IDE meanwhile."
+
+    /** The line under the progress bar. */
+    internal fun downloadStatus(download: Download?): String {
+        if (download == null) return "Starting the download …"
+        val done = megabytes(download.done)
+        val percent = download.percent ?: return "$done MB so far"
+        if (download.complete) return "Downloaded ${megabytes(download.total)} MB. Unpacking …"
+        return "$percent% · $done of ${megabytes(download.total)} MB"
+    }
+
+    private fun megabytes(bytes: Long): Long = bytes / (1024 * 1024)
 
     /**
      * The checklist: each step done or not, with what to do about it. The panel checks again by itself every couple

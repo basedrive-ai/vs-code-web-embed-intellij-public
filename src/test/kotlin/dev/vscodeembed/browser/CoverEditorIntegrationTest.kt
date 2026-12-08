@@ -166,6 +166,63 @@ class CoverEditorIntegrationTest {
         )
     }
 
+    /**
+     * A page with VS Code's editor area and one Claude Code panel in the state VS Code leaves them in when its side
+     * bars take a narrow window's whole width: the area [areaWidth] px wide, the panel hidden ([panelHidden]). After
+     * [roomAfterMs] (0: never) the area has room and the panel shows, as when the side bars close. The result: how
+     * often the page asked for room within 1.9 s.
+     */
+    private fun roomPage(cover: Boolean, areaWidth: Int, panelHidden: Boolean = true, roomAfterMs: Int = 0) = """
+        <!DOCTYPE html><html><head><style>html, body { margin: 0; height: 100%; }</style></head><body>
+        <div class="monaco-workbench" style="position:relative; width:400px; height:600px; overflow:hidden">
+          <div id="area" class="part editor" style="position:absolute; left:218px; top:35px; width:${areaWidth}px; height:500px"></div>
+          <div style="position:absolute">
+            <div id="claude" class="webview-overlay-content" style="position:fixed; top:35px; left:218px; width:${areaWidth}px;
+                 height:500px${if (panelHidden) "; visibility:hidden" else ""}">
+              <iframe src="about:blank?id=1&extensionId=Anthropic.claude-code&platform=browser"></iframe>
+            </div>
+          </div>
+        </div>
+        <pre id="result"></pre>
+        <script>
+          const said = [];
+          console.log = (...args) => { said.push(args.join(' ')); };
+          ${CoverEditor.script(cover)}
+          if ($roomAfterMs) setTimeout(() => {
+            document.getElementById('area').style.width = '300px';
+            document.getElementById('claude').style.visibility = 'visible';
+          }, $roomAfterMs);
+          setTimeout(() => {
+            const asks = said.filter((line) => line.startsWith('__vscodeembed_room:'));
+            document.getElementById('result').textContent = asks.length + (asks.length ? ' ' + asks[0] : '');
+          }, 1900);
+        </script></body></html>
+    """.trimIndent()
+
+    private fun asksForRoom(name: String, html: String): String =
+        HeadlessChrome.resultOf("room-$name", html).also { println("$name\n$it") }
+
+    @Test
+    fun `no room for Claude Code's panel under the cover - the page asks for room, once`() {
+        val result = asksForRoom("none", roomPage(cover = true, areaWidth = 2))
+        assertTrue(result.startsWith("1 __vscodeembed_room:Claude Code's panel has no room in VS Code's window ("), result)
+    }
+
+    @Test
+    fun `a panel hidden for a moment, or with VS Code's editor area as wide as ever, is not a lack of room`() {
+        // between two tabs VS Code hides the panel it leaves before it shows the next: the editor area is as it was
+        assertEquals("0", asksForRoom("between-tabs", roomPage(cover = true, areaWidth = 300)))
+        // room again before the page has looked twice
+        assertEquals("0", asksForRoom("for-a-moment", roomPage(cover = true, areaWidth = 2, roomAfterMs = 500)))
+        // a panel that shows, however narrow VS Code's own place for it: the cover draws it over the whole window
+        assertEquals("0", asksForRoom("narrow", roomPage(cover = true, areaWidth = 8, panelHidden = false)))
+    }
+
+    @Test
+    fun `without the cover, VS Code's layout is VS Code's - nobody asks for room`() {
+        assertEquals("0", asksForRoom("uncovered", roomPage(cover = false, areaWidth = 2)))
+    }
+
     @Test
     fun `side by side groups - Claude Code's tabs and panel cover the whole window too`() {
         val sideBySide = "left:0; top:0; width:340px; height:470px" to "left:340px; top:0; width:410px; height:470px"

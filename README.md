@@ -11,9 +11,10 @@ panel next to it.
 > Not affiliated with or endorsed by Anthropic, Microsoft or JetBrains. "Claude" and "Claude Code" are trademarks of
 > Anthropic; "Visual Studio Code" of Microsoft; "IntelliJ IDEA" of JetBrains.
 
-**Install:** VS Code Embed has been submitted to the JetBrains Marketplace and is waiting for approval. Until then,
-download `vscode-embed-<version>.zip` from [Releases](../../releases) and install it with **Settings → Plugins → ⚙ →
-Install Plugin from Disk…** ([SETUP step 2](SETUP.md#2-install-the-plugin)). **New here? Follow [SETUP.md](SETUP.md)**
+**Install:** IntelliJ → **Settings → Plugins → Marketplace** → search **VS Code Embed**. For a version the Marketplace
+doesn't have yet (JetBrains reviews every update, a couple of working days), download `vscode-embed-<version>.zip`
+from [Releases](../../releases) and install it with **Settings → Plugins → ⚙ → Install Plugin from Disk…**
+([SETUP step 2](SETUP.md#2-install-the-plugin)). **New here? Follow [SETUP.md](SETUP.md)**
 (about 10 minutes, once); the plugin carries the same guide: ⚙ → **Guide** in the panel.
 **Want to know how it works and how it was built? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).**
 
@@ -41,12 +42,12 @@ Claude's answer. Its file links, such as `HelloWorldController.java`, open in In
 - **Same project.** VS Code web opens the folder of the IntelliJ project the window belongs to, so Claude Code
   works on the code you have open.
 - **A tab per conversation.** Each Claude Code conversation is a tab, so several prompts can run side by side in
-  time: switch tabs instead of digging through the history. **New Claude Code Tab** in the tool window's title bar
-  starts another; Claude Code's 🕘 button reopens earlier ones.
+  time: switch tabs instead of digging through the history. Claude Code's own button at the right end of its tab
+  strip starts another; Claude Code's 🕘 button reopens earlier ones.
 - **Claude Code, with VS Code web one press away.** IntelliJ's is the editor, so VS Code's stays out of sight
   until there is something to look at in it. **Show Editor** in the title bar shows all of VS Code (Explorer, Extensions, terminal, status bar) with its
   editor beside Claude Code when you want it (a project you open for the first time starts that way, until you
-  press it). While the editor is out of sight, Claude Code's tabs and panel fill
+  press **Claude Code Only** beside it). While the editor is out of sight, Claude Code's tabs and panel fill
   the whole view, over VS Code's bars: nothing but Claude Code.
 - **Files open in IntelliJ.** Click a file link in Claude's answer and it opens in IntelliJ's editor: `#L12` at that
   line, `#L12-20` with those lines selected, a bare file name at line 1. VS Code opens nothing, so nothing flashes.

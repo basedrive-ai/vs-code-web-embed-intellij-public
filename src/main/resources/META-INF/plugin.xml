@@ -3,8 +3,15 @@
   <name>VS Code Embed</name>
   <vendor email="basedrivetechnologies@gmail.com" url="https://basedrive.ai/">Basedrive Technologies</vendor>
   <description><![CDATA[
-    <p>Use <b>Claude Code's VS Code panel inside IntelliJ IDEA</b>: the chat, diffs, @-mentions, recent chats and
-    everything else the Claude Code extension offers, in an IntelliJ tool window, working with IntelliJ's editor.</p>
+    <p><b>Use Claude Code's GUI inside IntelliJ IDEA: the VS Code extension itself, not a rebuild - MIT, open
+    source</b></p>
+    <p>Unlike plugins that rebuild Claude Code's interface as a custom GUI, VS Code Embed runs the real one: VS Code
+    web, from your own Visual Studio Code installation, inside the IDE's built-in Chromium, with Anthropic's own Claude
+    Code extension in it. A small bridge connects it to IntelliJ's editor, so there is no copy of the interface to
+    fall behind when Claude Code changes.</p>
+    <p>The chat, diffs, @-mentions and recent chats of the Claude Code extension for VS Code, in an IntelliJ tool
+    window, working with IntelliJ's editor. Free and open source under the MIT license:
+    <a href="https://github.com/basedrive-ai/vs-code-web-embed-intellij-public">source code on GitHub</a>.</p>
     <ul>
       <li><b>A tab per conversation.</b> Work on several prompts at once: each Claude Code conversation is a tab, and
           one button starts another.</li>
@@ -26,7 +33,7 @@
       <li>Install Visual Studio Code, if you don't have it.</li>
       <li>Turn on IntelliJ's MCP server: <b>Settings | Tools | MCP Server</b> | <b>Enable MCP Server</b>.</li>
       <li>Open <b>View | Tool Windows | VS Code Embed</b>. The panel lists anything that's missing, with a button for
-          each step, and moves on by itself when a step is done. The first start downloads VS Code web (a minute or two).</li>
+          each step, and moves on by itself when a step is done. The first start downloads VS Code web (a few minutes).</li>
       <li>Install the Claude Code extension in VS Code web (the panel's <b>Install Claude Code</b> button) and sign in.</li>
     </ol>
     <p>The step-by-step guide, with everyday notes and troubleshooting, comes with the plugin: the panel's
@@ -71,11 +78,11 @@
     <action id="dev.vscodeembed.Restart" class="dev.vscodeembed.actions.RestartAction"
             text="VS Code Embed: Restart VS Code Web" description="Stop and restart VS Code web (ends terminals and Claude tasks running in it)"
             icon="AllIcons.Actions.Restart"/>
-    <action id="dev.vscodeembed.NewClaudeTab" class="dev.vscodeembed.actions.NewClaudeTabAction"
-            text="VS Code Embed: New Claude Code Tab" description="Start another Claude Code conversation in a tab of its own"
-            icon="AllIcons.Actions.OpenNewTab"/>
+    <action id="dev.vscodeembed.ClaudeOnly" class="dev.vscodeembed.actions.ClaudeOnlyAction"
+            text="VS Code Embed: Claude Code Only" description="Claude Code fills the panel (VS Code's editor shows only while it has something to look at, such as an edit Claude proposes)"
+            icon="/icons/claudeOnly.svg"/>
     <action id="dev.vscodeembed.ShowEditor" class="dev.vscodeembed.actions.ShowEditorAction"
-            text="VS Code Embed: Show Editor" description="Show VS Code's editor beside Claude Code (otherwise it shows only while it has something to look at, such as an edit Claude proposes)"
+            text="VS Code Embed: Show Editor" description="All of VS Code web: its editor stays beside Claude Code"
             icon="/icons/showEditor.svg"/>
     <action id="dev.vscodeembed.InProcessMode" class="dev.vscodeembed.browser.InProcessMode$Toggle"
             text="VS Code Embed: Chromium In-Process Mode (Smoother Scrolling)"

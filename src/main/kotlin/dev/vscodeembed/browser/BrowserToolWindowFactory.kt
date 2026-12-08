@@ -32,7 +32,7 @@ class BrowserToolWindowFactory : ToolWindowFactory, DumbAware {
 
         val actions = ActionManager.getInstance()
         fun actionsOf(vararg ids: String) = ids.mapNotNull(actions::getAction)
-        val titleActions = actionsOf(ActionIds.SHOW_EDITOR, ActionIds.NEW_CLAUDE_TAB, ActionIds.RELOAD, ActionIds.RESTART)
+        val titleActions = actionsOf(ActionIds.CLAUDE_ONLY, ActionIds.SHOW_EDITOR, ActionIds.RELOAD, ActionIds.RESTART)
         toolWindow.setTitleActions(titleActions)
         val more = actionsOf(ActionIds.OPEN_IN_BROWSER, ActionIds.SETUP, ActionIds.GUIDE, ActionIds.COPY_DIAGNOSTICS, ActionIds.KEEP_RUNNING, ActionIds.IN_PROCESS_MODE)
         toolWindow.setAdditionalGearActions(DefaultActionGroup(titleActions + Separator.getInstance() + more))

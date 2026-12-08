@@ -23,8 +23,11 @@ import org.cef.handler.CefLoadHandlerAdapter
  * two Claude Code tabs, when for a frame or two neither panel is drawn, a plain background shows, not VS Code.
  *
  * Whether the style took effect on the real page is written to the IDE's log each time it is switched ([CHECK]).
+ *
+ * What is under Claude Code still counts for VS Code's own layout, and in a narrow window that can leave Claude Code
+ * with nothing: [onNoRoom] is called when the page finds that ([ROOM_WATCH]).
  */
-internal class CoverEditor(private val browser: JBCefBrowser) {
+internal class CoverEditor(private val browser: JBCefBrowser, private val onNoRoom: () -> Unit = {}) {
 
     /** Covered until the bridge says otherwise: when the page loads, VS Code restores the groups as they were. */
     @Volatile
@@ -40,7 +43,13 @@ internal class CoverEditor(private val browser: JBCefBrowser) {
             override fun onConsoleMessage(
                 browser: CefBrowser?, level: CefSettings.LogSeverity?, message: String?, source: String?, line: Int,
             ): Boolean {
-                if (message == null || !message.startsWith(MARK)) return false
+                if (message == null) return false
+                if (message.startsWith(ROOM_MARK)) {
+                    LOG.info("VS Code Embed: ${message.removePrefix(ROOM_MARK)}")
+                    onNoRoom()
+                    return true
+                }
+                if (!message.startsWith(MARK)) return false
                 val result = message.removePrefix(MARK)
                 if (isFailure(result)) LOG.warn("VS Code Embed: $result (has VS Code web changed its page?)") else LOG.info("VS Code Embed: $result")
                 return true
@@ -187,6 +196,82 @@ internal class CoverEditor(private val browser: JBCefBrowser) {
             }
         """.trimIndent()
 
+        /** Console messages starting with this say that Claude Code's panel has no room ([ROOM_WATCH]). */
+        private const val ROOM_MARK = "__vscodeembed_room:"
+
+        /**
+         * JavaScript, a function that says whether Claude Code has no room: the cover is on, Claude Code is in the
+         * page, VS Code draws none of its panels, and VS Code's editor area is a sliver.
+         *
+         * What is under the cover still takes its place in VS Code's own layout. In a window too narrow for all of
+         * it, VS Code gives its side bars their smallest width (170 px and 162 px, late 2026) and the editor area what
+         * remains: with both side bars open, nothing in a panel of 390 px or less. VS Code then hides the webviews
+         * of the editor area (`visibility: hidden` on their elements, as for a tab that isn't the active one), and
+         * the cover showed its plain background and nothing on it. The style can't undo that: it can't tell this
+         * panel from the hidden panels of Claude Code's other tabs.
+         *
+         * The editor area's size is asked too, so that a moment without a panel for another reason (between two
+         * tabs) is never taken for this; if VS Code renames the area, the missing panel alone counts.
+         */
+        internal val STARVED = """
+            () => {
+              if (!document.body.classList.contains('vscodeembed-cover')) return false;
+              const panels = [...document.querySelectorAll(${jsonString(PANEL)})].filter((e) => e.querySelector(${jsonString(CLAUDE_FRAME)}));
+              if (!panels.length || panels.some((e) => getComputedStyle(e).visibility !== 'hidden')) return false;
+              const area = document.querySelector(${jsonString(EDITOR_AREA)});
+              if (!area) return true;
+              const box = area.getBoundingClientRect();
+              return box.width < $SLIVER_PX || box.height < $SLIVER_PX;
+            }
+        """.trimIndent()
+
+        /**
+         * JavaScript, run once per page: looks whether Claude Code has no room ([STARVED]) each time the window or
+         * VS Code's editor area changes size (the window: you resize the tool window; the area alone: a side bar
+         * opens under the cover, with a shortcut say) and when the cover goes on. If it has none, and still has none
+         * a moment later, it says so ([ROOM_MARK]): the plugin has the bridge close VS Code's side bars and bottom
+         * panel. Should that not help, it says so again, [ROOM_ASKS] times at most until Claude Code has shown again.
+         *
+         * `window.__vscodeEmbedRoomLook()` is called on each switch of the cover: it also starts watching the editor
+         * area, which isn't in the page yet when the page has just loaded.
+         */
+        internal val ROOM_WATCH = """
+            (() => {
+              let timer = 0, asked = 0, watched = null;
+              const look = (confirming) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                  if (!window.__vscodeEmbedStarved()) { asked = 0; return; }
+                  if (!confirming) { look(true); return; }
+                  if (asked >= $ROOM_ASKS) return;
+                  asked++;
+                  console.log(${jsonString(ROOM_MARK)} + "Claude Code's panel has no room in VS Code's window ("
+                    + innerWidth + ' x ' + innerHeight + '): asking the bridge to close VS Code\'s side bars and bottom panel');
+                  timer = setTimeout(() => look(false), $ROOM_RETRY_MS);
+                }, $ROOM_SETTLE_MS);
+              };
+              window.__vscodeEmbedRoomLook = () => {
+                const area = document.querySelector(${jsonString(EDITOR_AREA)});
+                if (area && area !== watched && window.ResizeObserver) {
+                  watched = area;
+                  new ResizeObserver(() => look(false)).observe(area);
+                }
+                look(false);
+              };
+              addEventListener('resize', () => look(false));
+            })();
+        """.trimIndent()
+
+        /** VS Code's editor area with no room for an editor: its border and nothing else is 2 px. */
+        private const val SLIVER_PX = 40
+
+        /** VS Code lays itself out a frame or two after its window's size changed; a tab on its way in takes 20 ms. */
+        private const val ROOM_SETTLE_MS = 400
+
+        /** The bridge collects the plugin's request at once, and VS Code closes its bars in a frame or two. */
+        private const val ROOM_RETRY_MS = 2000
+        private const val ROOM_ASKS = 3
+
         /** Installs the style once per page; later calls only switch it on or off. Reports [CHECK] a moment later. */
         internal fun script(cover: Boolean) = """
             (() => {
@@ -196,8 +281,11 @@ internal class CoverEditor(private val browser: JBCefBrowser) {
                 document.head.appendChild(style);
                 window.__vscodeEmbedStyle = true;
                 window.__vscodeEmbedCoverCheck = $CHECK;
+                window.__vscodeEmbedStarved = $STARVED;
+                $ROOM_WATCH
               }
               document.body.classList.toggle('vscodeembed-cover', $cover);
+              window.__vscodeEmbedRoomLook();
               clearTimeout(window.__vscodeEmbedCoverTimer);
               window.__vscodeEmbedCoverTimer = setTimeout(() => console.log('$MARK' + window.__vscodeEmbedCoverCheck()), $CHECK_DELAY_MS);
             })();

@@ -3,6 +3,29 @@
 All notable changes to VS Code Embed. The newest version's notes also appear as the plugin's change
 notes on the JetBrains Marketplace (build.gradle.kts reads this file).
 
+## 1.0.0-beta.2
+
+- **Resizing the panel is smooth.** While you drag the tool window's edge, Claude Code stays as it is, and is laid
+  out once, a moment after you stop, rather than at every step: no more stuttering, jumping back and forth, or
+  empty space while the page catches up, however quickly the edge moves. The part it doesn't cover yet shows in
+  VS Code's background colour.
+- **No white flash when the panel grows.** The part of the panel that a larger size adds showed white for a moment,
+  until VS Code was drawn there. It now shows in VS Code's background colour, and follows VS Code's theme.
+- **A narrow panel no longer goes empty.** With VS Code's side bars open under Claude Code, a panel narrower than
+  some 400 px showed nothing: the side bars took the whole width, and VS Code hid Claude Code. VS Code Embed now
+  closes the side bars and the bottom panel when that happens; **Show Editor** has them a click away.
+- **In-process mode by default.** The first time the panel opens, VS Code Embed turns on the IDE's in-process mode
+  for its embedded Chromium (a native view, smooth scrolling) and says so; it takes effect after a restart.
+  **Keep Out-of-Process Mode** on the notification, or the ⚙ menu, changes it back.
+- **A button for each view.** The title bar now has **Claude Code Only** (a chat icon) beside **Show Editor**, the
+  one for the current view pressed, in place of one button that was on or off. Claude Code Only also opens a
+  Claude Code tab when none is open. The **+** button is gone: Claude Code's own button in its tab strip starts
+  another conversation.
+- **The first-time download shows its progress, and says what it is.** While VS Code web downloads, the panel now
+  has a progress bar (per cent, and megabytes of the total), and says that this is Microsoft's VS Code Server, which
+  your VS Code downloads itself and VS Code Embed has no part in; that it happens once and takes a few minutes
+  (often 3 to 5); and that Claude Code opens by itself when it is done.
+
 ## 1.0.0-beta.1
 
 - **The first version: a beta of 1.0.** Claude Code's VS Code panel in a tool window of the IDE, working with the

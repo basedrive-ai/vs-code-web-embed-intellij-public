@@ -80,9 +80,16 @@ We didn't have to open a port, write a protocol, or deal with CORS.
 - A VS Code web that is already running is used only if that record says this plugin started it (in another IDE, or
   before a crash) and the recorded process is still alive. Earlier versions used whatever listened on port 8000,
   and sent it the token: any local web server could have been mistaken for VS Code web.
-- Starting can take minutes the first time (`serve-web` downloads VS Code's server). The start holds a lock of its
-  own that `dispose()` doesn't take, so quitting the IDE never waits for it; the waiting loops stop when the IDE
-  starts closing.
+- Starting can take minutes the first time (`serve-web` downloads VS Code's server, some 250 MB). The start holds a
+  lock of its own that `dispose()` doesn't take, so quitting the IDE never waits for it; the waiting loops stop when
+  the IDE starts closing.
+- The download's progress comes from VS Code's CLI itself. Its page says only "downloading", but with `--log trace`
+  (which is why the plugin starts `serve-web` with it) the CLI writes `Downloading server: <bytes>/<total> (<n>%)` to
+  its output, some hundred times. That output is `~/.vscode-embed/serve-web.log`: while the page says "downloading",
+  the plugin reads the end of that file twice a second and shows the newest amount as a progress bar
+  (`SetupPage.DownloadPage`). A server started without the flag (by an earlier version of the plugin) writes no
+  such line, and the bar then runs without an amount. After the last byte the CLI unpacks the archive, which it
+  doesn't measure: the bar says so.
 - The token is 32 random bytes, stored in a file readable only by you (`rw-------`), and passed **by file** so it never
   shows in `ps`. The page loads once with `?tkn=…`; VS Code then keeps it in a cookie and strips it from the URL.
 - Output goes to `~/.vscode-embed/serve-web.log`. The server stops when IntelliJ quits (`Disposable`), unless
@@ -95,10 +102,12 @@ We didn't have to open a port, write a protocol, or deal with CORS.
 - Gradle has a `vsix` task that zips `bridge/` + `bridge-vsix/` (manifest and content types) into
   `vscode-embed-bridge.vsix` and packs it into the plugin's resources.
 - At startup the plugin checks `~/.vscode-server/extensions/vscodeembed.vscode-embed-bridge-<plugin version>/`. If it's
-  missing, it extracts the vsix and runs VS Code web's own CLI,
-  `~/.vscode/cli/serve-web/<commit>/bin/code-server --install-extension … --force`.
-- The bridge version is the plugin version, so **every plugin release reinstalls the bridge**. During development we skip
-  that and install the vsix directly, then reload the window (see §6).
+  missing, or its files aren't the vsix's (all but `package.json`, which VS Code rewrites), it extracts the vsix and
+  runs VS Code web's own CLI, `~/.vscode/cli/serve-web/<commit>/bin/code-server --install-extension … --force`.
+- The bridge version is the plugin version, so **every plugin release reinstalls the bridge**, and so does a plugin
+  built again with the same version and another bridge: VS Code replaces an extension installed from a vsix of the
+  version it has. During development we can also skip that and install the vsix directly, then reload the window
+  (see §6).
 
 ### 3.3 The browser — `browser/BrowserPanel.kt`
 
@@ -141,12 +150,16 @@ The panel is VS Code web as it is (its bars, its tabs, its bottom panel), with o
 sight unless there is something to look at in it. §4 has how.
 
 - **Tabs.** Claude Code opens each conversation as an editor tab (`claudeCode.preferredLocation: panel`) in the group
-  that already holds its tabs. **New Claude Code Tab** in the title bar runs its `claude-vscode.editor.open`.
+  that already holds its tabs. Another one comes from Claude Code's own button in its tab strip (**Claude Code:
+  Open**), which shows in the `claude` view too, or from the bridge's command **VS Code Embed: New Claude Code Tab**
+  in VS Code's command palette (`claude-vscode.editor.open`, from Claude Code's group).
 - **Settings** (bridge, `settingsPlan`). Three user settings, set only where you haven't set them yourself:
   `claudeCode.preferredLocation: panel`, `workbench.editor.useModal: off` (see §8) and `workbench.startupEditor: none`.
   `globalState` remembers which of them the bridge set: those it sets again when something changes them (Claude
   Code changes `preferredLocation` itself when it opens in a side bar). Nothing is set to hide any part of VS Code.
-- **Show Editor** (title bar, a toggle) keeps the editor beside Claude Code. The choice is per folder
+- **Claude Code Only** and **Show Editor** (title bar: two buttons, the one for the current view pressed; one
+  toggle didn't show that there were two views) have the editor under Claude Code or beside it. Claude Code Only
+  with no Claude Code tab open opens the last conversation, as at start-up. The choice is per folder
   (`editorWanted()`): what you last chose in this folder, kept in the extension's `workspaceState` (nothing is
   written to the folder); in a folder you never chose in, the setting `vscodeEmbed.showEditor`, which every press
   also updates (so it is what you last chose anywhere). A folder that isn't trusted yet and has no choice is one
@@ -170,8 +183,8 @@ sight unless there is something to look at in it. §4 has how.
 `capabilities.untrustedWorkspaces: limited`, so it still runs there: when `vscode.workspace.isTrusted` is false it
 covers nothing, brings the settings in line at once (`startUntrusted()`) and, once VS Code has restored its editors, opens
 VS Code's Workspace Trust page (`workbench.trust.manage`) with its **Trust** button. It reports the view `editor`
-where the editor is wanted (a folder opened for the first time, see Show Editor above), else `split`; Show Editor
-pressed there only records the choice and reports the view again. On
+where the editor is wanted (a folder opened for the first time, see Show Editor above), else `split`; a view
+button pressed there only records the choice and reports the view again. On
 `onDidGrantWorkspaceTrust` it closes that page and applies the usual layout; Claude Code then asks its own "Trust this
 folder in Claude Code?" question.
 
@@ -340,7 +353,7 @@ and one of three views (`bridge/lib/layout.js`, `viewFor`):
 |---|---|---|
 | `claude` | nothing to look at in group 2 | stacked: group 2 is a strip below group 1 (VS Code's minimum is 70 px) |
 | `split` | group 2's active tab is a diff, a preview, Settings, … | side by side, 45 / 55, until that tab closes |
-| `editor` | you pressed Show Editor | side by side, until you press it again |
+| `editor` | you pressed Show Editor | side by side, until you press Claude Code Only |
 
 ```js
 // bridge/extension.js, ensureLayout()
@@ -411,9 +424,20 @@ its tabs (…) fills the window (…)`, or a warning that it doesn't).
   panel. VS Code's layout doesn't change while it does. What would still show is group 2 becoming the *active* group
   (Claude Code's tab strip changes then): §3.7 says how the bridge avoids that.
 - The frame's address names its extension, so only Claude Code's webview is stretched. Nothing of VS Code is
-  closed, moved or set for the cover: its side bars, bottom panel and bars are under it as they were, and whatever
+  closed, moved or set for the cover (but see the narrow window, below): its side bars, bottom panel and bars are under it as they were, and whatever
   a shortcut opens there opens under it too (so the keyboard focus can be in something you don't see; a click in
   Claude Code takes it back).
+- **What is under the cover still takes its room.** VS Code lays out its side bars first and gives the editor area
+  what is left: in a window narrower than the bars' smallest widths (activity bar 48 px, side bar 170 px,
+  secondary side bar 162 px: some 390 px with both open) the editor area is 0 px wide, and VS Code then hides the
+  webviews in it (`visibility: hidden` on `.webview-overlay-content`, the same as for a tab that isn't the active
+  one, so no style rule can undo it for the right panel only). The cover showed its plain background and nothing
+  else. The page watches for that (`CoverEditor.ROOM_WATCH`: the cover on, a Claude Code panel in the page and
+  none drawn, the editor area a sliver, on a resize of the window or of the area) and says so; the plugin posts
+  `vscodeEmbed.makeRoom`, and the bridge closes the side bar, the secondary side bar and the bottom panel
+  (`workbench.action.closeSidebar`, `closeAuxiliaryBar`, `closePanel`). Only then: with room for everything,
+  nothing is closed. Measured on the live page by giving VS Code a smaller `innerWidth`: with both bars open the
+  panel went at 390 px; with them closed it shows down to 60 px.
 - The plugin sets the `vscodeembed-cover` class in the `claude` view only.
 - **If a VS Code update renames these elements**, the rules match nothing or fall back to VS Code's own edges: VS
   Code's bars show around Claude Code, or the editor group as a strip below it, everything works, and the IDE's
@@ -494,12 +518,28 @@ Rules learned the hard way:
 
 - **Scrolling:** IntelliJ 2026.3 runs JCEF out of process by default (registry
   `ide.browser.jcef.out-of-process.enabled`): input events and frames cross a process boundary and the panel scrolls
-  sluggishly, although the page renders at 60 fps. In-process mode scrolls smoothly; the plugin offers to switch
-  (`InProcessMode`: a notification when the panel opens, and a ⚙ toggle), as the TamaCat Web Browser plugin does.
+  sluggishly, although the page renders at 60 fps. In-process mode scrolls smoothly, so it is the plugin's default:
+  the first time the panel opens, the plugin turns the key and says so, once per IDE (`InProcessMode`: a
+  notification with **Restart IDE** and **Keep Out-of-Process Mode**, and a ⚙ toggle); the TamaCat Web Browser
+  plugin recommends the same mode.
   The browser asks for a native (windowed) view, `setOffScreenRendering(false)`: Chromium then gets the Mac's scroll
   gestures itself. IntelliJ allows that only in-process; out of process it logs "Trying to create windowed browser
   when remote-mode is enabled" and uses off-screen rendering. A native view can't be painted by Swing, so the
   screenshot dev tool shows black.
+- **Resizing** (`browser/SteadySize.kt`): JCEF gives Chromium every size the panel goes through while you drag the
+  tool window's edge, and each one has VS Code web lay its workbench out again (in JavaScript) and Claude Code its
+  conversation: the drag stuttered. The browser now sits in a holder that keeps it at the size it has until the
+  size has stopped changing for 100 ms; every new size starts that wait again, so one layout follows a drag,
+  however long it was. Holding back the size wasn't all: JCEF moves and clips a native view whenever Swing
+  paints its component (`CefBrowserWr.doUpdate`, called from `paint`), and the Mac's main thread carries that out
+  later, so after a quick drag back and forth the view went through every place again. While a size waits, the
+  holder doesn't paint the browser, and JCEF tells the view nothing: it stays where it is, over what the IDE
+  draws there if the panel got smaller, and where the panel got larger the holder shows in VS Code's editor
+  colour. (Off-screen, Swing paints the browser itself: it is painted as ever, cut off at the panel's edges.)
+  The white flash was something else: VS Code web's `html` and `body` have no background,
+  only the workbench in them has, and Chromium fills the part of its view that the page hasn't been drawn in yet
+  (what a larger size adds) with the page's background, white when there is none. `PageBackground` sets the
+  editor colour on `html` and keeps it in step with VS Code's theme, so that part is in the colour of what comes.
 - **What the IDE shows over a native view** (`browser/MouseOverBrowser.kt`): its popups and menus are windows of
   their own and work. Balloons (notifications among them) are Swing components in the window's layered pane, under
   the native view; for those the IDE has `HwFacadeHelper` (`BalloonImpl.MyComponent` and `.ActionButton` extend

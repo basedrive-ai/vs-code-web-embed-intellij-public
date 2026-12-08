@@ -328,7 +328,8 @@ test('the extension talks to its own IDE and project, and acts on the IDE\'s new
     assert.ok(!state.logs.some((l) => l.startsWith('WARN')), state.logs.join('\n'));
 
     for (const id of ['vscodeEmbed.openInIntelliJ', 'vscodeEmbed.relayout', 'vscodeEmbed.showEditor',
-      'vscodeEmbed.hideEditor', 'vscodeEmbed.newClaudeTab', 'vscodeEmbed.toggleOpenInIntelliJ', 'vscodeEmbed.dev.state']) {
+      'vscodeEmbed.hideEditor', 'vscodeEmbed.newClaudeTab', 'vscodeEmbed.makeRoom', 'vscodeEmbed.toggleOpenInIntelliJ',
+      'vscodeEmbed.dev.state']) {
       assert.ok(state.registered.has(id), `${id} isn't registered`);
     }
   });
@@ -497,6 +498,17 @@ test('nothing of VS Code is set or closed to hide it, whatever the view: the plu
   });
 });
 
+test('when the plugin says Claude Code has no room, VS Code\'s side bars and bottom panel are closed, and nothing else', async () => {
+  await inWindow({ claude: CLAUDE_CODE, onTool: quietPlugin }, async ({ state }) => {
+    await sleep(STARTED_MS);
+    const before = state.executed.length;
+    await state.registered.get('vscodeEmbed.makeRoom')();
+    assert.deepEqual(state.executed.slice(before).map(([id]) => id),
+      ['workbench.action.closeSidebar', 'workbench.action.closeAuxiliaryBar', 'workbench.action.closePanel']);
+    assert.deepEqual(Object.keys(state.settings).filter((key) => !key.startsWith('vscodeEmbed.')).sort(), Object.keys(SETTINGS).sort());
+  });
+});
+
 test('an activity bar setting of your own is left alone, whatever the editor does', async () => {
   const settings = { [ACTIVITY_BAR]: 'top' };
   await inWindow({ claude: CLAUDE_CODE, onTool: quietPlugin, settings }, async ({ state }) => {
@@ -580,6 +592,31 @@ test('after the last Claude Code tab is closed, nothing is covered and VS Code\'
     await state.registered.get('vscodeEmbed.relayout')();
     assert.deepEqual(viewsOf(server), ['claude', 'split']);
     assert.deepEqual(layoutsOf(state), [STACKED]);
+  });
+});
+
+test('Claude Code Only with no Claude Code tab open opens one, and covers the editor again', async () => {
+  await inWindow({ claude: CLAUDE_CODE, onTool: quietPlugin }, async ({ state, server, vscode }) => {
+    await sleep(STARTED_MS);
+    await vscode.window.tabGroups.close(state.groups[0].tabs);
+    await state.registered.get('vscodeEmbed.relayout')();
+    const before = state.executed.length;
+    await state.registered.get('vscodeEmbed.hideEditor')();
+    const ids = state.executed.slice(before).map(([id]) => id);
+    const opened = ids.indexOf('claude-vscode.editor.openLast');
+    assert.ok(opened > 0, `Claude Code's last conversation wasn't opened: ${ids}`);
+    assert.equal(ids[opened - 1], 'workbench.action.focusFirstEditorGroup');
+    assert.equal(viewsOf(server).at(-1), 'claude');
+  });
+});
+
+test('Claude Code Only with a Claude Code tab open opens no other', async () => {
+  await inWindow({ claude: CLAUDE_CODE, onTool: quietPlugin }, async ({ state }) => {
+    await sleep(STARTED_MS);
+    const before = state.executed.length;
+    await state.registered.get('vscodeEmbed.hideEditor')();
+    const ids = state.executed.slice(before).map(([id]) => id);
+    assert.ok(!ids.some((id) => id.startsWith('claude-vscode.')), `${ids}`);
   });
 });
 
