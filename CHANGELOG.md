@@ -3,6 +3,12 @@
 All notable changes to VS Code Embed. The newest version's notes also appear as the plugin's change
 notes on the JetBrains Marketplace (build.gradle.kts reads this file).
 
+## 1.0.0-beta.3
+
+- **A new name: Claude Code GUI: VS Code Embed.** The plugin was called VS Code Embed. The new name says what it
+  is for, so it is easier to find when you search the Marketplace for Claude Code. Nothing else changes: the tool
+  window and its actions are still called VS Code Embed, and your settings stay as they are.
+
 ## 1.0.0-beta.2
 
 - **Resizing the panel is smooth.** While you drag the tool window's edge, Claude Code stays as it is, and is laid

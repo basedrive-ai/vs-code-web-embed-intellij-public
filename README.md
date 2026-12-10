@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/logo.svg" width="96" alt="VS Code Embed logo"></p>
 
-# VS Code Embed
+# Claude Code GUI: VS Code Embed
 
 **Unofficial: Claude Code's VS Code panel inside IntelliJ IDEA.**
 

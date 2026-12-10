@@ -1,6 +1,6 @@
 <idea-plugin>
   <id>ai.basedrive.vscodeembed</id>
-  <name>VS Code Embed</name>
+  <name>Claude Code GUI: VS Code Embed</name>
   <vendor email="basedrivetechnologies@gmail.com" url="https://basedrive.ai/">Basedrive Technologies</vendor>
   <description><![CDATA[
     <p><b>Use Claude Code's GUI inside IntelliJ IDEA: the VS Code extension itself, not a rebuild - MIT, open
