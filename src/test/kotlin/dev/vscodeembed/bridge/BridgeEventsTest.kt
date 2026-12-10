@@ -32,9 +32,9 @@ class BridgeEventsTest {
         events.post("vscodeEmbed.relayout")
         events.setEditor("/p/B.kt", 7, 7)
         assertEquals(
-            """{"mentions":[{"path":"/p/A.kt","startLine":3,"endLine":5}],""" +
+            """{"mentions":[{"path":"/p/A.kt","startLine":3,"endLine":5,"savedAt":0}],""" +
                 """"commands":[{"id":1,"command":"vscodeEmbed.relayout","args":[]}],""" +
-                """"editor":{"version":1,"path":"/p/B.kt","startLine":7,"endLine":7}}""",
+                """"editor":{"version":1,"path":"/p/B.kt","startLine":7,"endLine":7,"savedAt":0}}""",
             events.take(sinceEditor = 0, timeoutMs = 10),
         )
         // the bridge now has editor version 1: nothing is repeated
@@ -52,6 +52,23 @@ class BridgeEventsTest {
     }
 
     @Test
+    fun `the same lines of a file saved for it are news, and say when it was saved`() = runBlocking {
+        val events = BridgeEvents()
+        events.setEditor("/p/A.kt", 11, 15)
+        events.setEditor("/p/A.kt", 11, 15, savedAt = 1_700_000_000_123)
+        assertEquals(2, events.editor.version)
+        assertEquals(
+            """{"mentions":[],"commands":[],"editor":{"version":2,"path":"/p/A.kt","startLine":11,"endLine":15,"savedAt":1700000000123}}""",
+            events.take(sinceEditor = 1, timeoutMs = 10),
+        )
+        events.addMentions(listOf(Mention("/p/A.kt", 3, 5, savedAt = 42)))
+        assertEquals(
+            """{"mentions":[{"path":"/p/A.kt","startLine":3,"endLine":5,"savedAt":42}],"commands":[],"editor":null}""",
+            events.take(sinceEditor = 2, timeoutMs = 10),
+        )
+    }
+
+    @Test
     fun `stale mentions are dropped`() = runBlocking {
         val events = BridgeEvents()
         events.addMentions(listOf(Mention("/p/Old.kt", at = System.currentTimeMillis() - BridgeEvents.STALE_MS - 1000)))
@@ -64,7 +81,7 @@ class BridgeEventsTest {
         val answer = async { events.take(sinceEditor = 0, timeoutMs = 5_000) }
         yield()
         events.addMentions(listOf(Mention("/p/A.kt")))
-        assertEquals("""{"mentions":[{"path":"/p/A.kt","startLine":0,"endLine":0}],"commands":[],"editor":null}""", answer.await())
+        assertEquals("""{"mentions":[{"path":"/p/A.kt","startLine":0,"endLine":0,"savedAt":0}],"commands":[],"editor":null}""", answer.await())
     }
 
     @Test

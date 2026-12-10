@@ -4,6 +4,16 @@ All notable changes to Claude Code GUI: VS Code Embed (called VS Code Embed up t
 version's notes also appear as the plugin's change notes on the JetBrains Marketplace (build.gradle.kts reads this
 file).
 
+## 1.0.0-beta.5
+
+- **Files changed in the panel show in the IDE at once.** A file you saved in VS Code's editor, or that Claude Code
+  wrote, kept its old text in an IDE tab that was already open, until **Reload from Disk** or a switch to another
+  window and back. The IDE now reads such files again as soon as they change, and new and deleted files show in the
+  Project view. If the IDE's copy has unsaved text of its own, it asks which one to keep, as it always does.
+- **Lines you just typed reach Claude Code.** Selecting lines in a file with unsaved text, or adding them with
+  **Add to Claude Code**, sent the wrong lines, or none when they were new lines at the end of the file: Claude Code
+  reads the file from disk, where they weren't yet. The IDE now saves the file first.
+
 ## 1.0.0-beta.4
 
 - **The new name, everywhere in the IDE.** 1.0.0-beta.3 renamed the plugin, but the IDE still said VS Code Embed in

@@ -5,5 +5,6 @@
 require('./ide-link.test');
 require('./positions.test');
 require('./layout.test');
+require('./changes.test');
 require('./mcp.test');
 require('./extension.test');

@@ -46,6 +46,37 @@ function fakeVsCode(claude, settings) {
   /** You press Trust on VS Code's Workspace Trust page. */
   state.trust = () => { state.trusted = true; for (const listener of [...trustListeners]) listener(); };
   const disposable = { dispose() {} };
+  /** An event of VS Code's: `on` as the API's function, `fire` to make it happen. */
+  const event = () => {
+    const listeners = new Set();
+    return {
+      on: (listener) => { listeners.add(listener); return { dispose: () => listeners.delete(listener) }; },
+      fire: (value) => { for (const listener of [...listeners]) listener(value); },
+    };
+  };
+  const onDisk = event(), saved = event(), textChanged = event();
+  const documents = new Map(); // the files VS Code has loaded, by uri
+  /** The file's document: the one VS Code has loaded, or read now (100 lines, unless state.lines says otherwise). */
+  const documentOf = (uri) => {
+    const key = uri.toString();
+    if (!documents.has(key)) {
+      documents.set(key, {
+        uri, isUntitled: false, isDirty: false, lineCount: state.lines.get(uri.fsPath) || 100, lineAt: () => ({ text: 'a line of text' }),
+      });
+    }
+    return documents.get(key);
+  };
+  state.lines = new Map(); // how many lines a file has on disk, by path
+  /** Something writes a file in the folder; VS Code's watcher sees it. */
+  state.changeOnDisk = (filePath, scheme = 'file') => onDisk.fire({ fsPath: filePath, scheme });
+  /** You save a file in VS Code's editor. */
+  state.save = (filePath) => saved.fire({ uri: vscode.Uri.file(filePath) });
+  /** VS Code reads a file it has loaded again, after it changed on disk: now with `lineCount` lines. */
+  state.readAgain = (filePath, lineCount) => {
+    const document = documentOf(vscode.Uri.file(filePath));
+    document.lineCount = lineCount;
+    textChanged.fire({ document });
+  };
   const activeListeners = new Set();
   /** The active group's file, if its active tab is one: told to the listeners when it changes. */
   const syncActiveEditor = () => {
@@ -117,8 +148,7 @@ function fakeVsCode(claude, settings) {
       if (state.staleFocus && column > 1) focus(group);
     }
     if (!tab.editor) {
-      const document = { uri, isUntitled: false, isDirty: false, lineCount: 100, lineAt: () => ({ text: 'a line of text' }) };
-      tab.editor = { document, viewColumn: column, selection: selection(position(0, 0), position(0, 0)), revealRange() {} };
+      tab.editor = { document: documentOf(uri), viewColumn: column, selection: selection(position(0, 0), position(0, 0)), revealRange() {} };
     }
     if (range) tab.editor.selection = selection(range.start, range.end);
     return tab.editor;
@@ -156,7 +186,12 @@ function fakeVsCode(claude, settings) {
       workspaceFolders: [{ uri: { fsPath: PROJECT } }],
       getConfiguration: configuration,
       getWorkspaceFolder: () => undefined,
-      openTextDocument: async (uri) => ({ uri, lineCount: 100, lineAt: () => ({ text: 'a line of text' }) }),
+      get textDocuments() { return [...documents.values()]; },
+      openTextDocument: async (uri) => documentOf(uri),
+      onDidChangeTextDocument: textChanged.on,
+      onDidCloseTextDocument: () => disposable,
+      onDidSaveTextDocument: saved.on,
+      createFileSystemWatcher: () => ({ onDidChange: onDisk.on, onDidCreate: onDisk.on, onDidDelete: onDisk.on, dispose() {} }),
       onDidChangeConfiguration: () => disposable,
       onDidGrantWorkspaceTrust: (listener) => {
         trustListeners.add(listener);
@@ -785,5 +820,105 @@ test('with no Claude Code tab, a file opened in VS Code goes to the IDE and its 
     await sleep(300);
     assert.deepEqual(server.seen.toolCalls.filter((a) => a.filePath).map((a) => [a.filePath, a.line]), [[`${PROJECT}/B.kt`, 4]]);
     assert.deepEqual(state.closed, ['B.kt']);
+  });
+});
+
+// ---- What changed on disk: VS Code web → the IDE, and the IDE → VS Code web ----
+
+const changedOf = (server) => server.seen.toolCalls.filter((a) => a.op === 'changed').map((a) => a.paths);
+const CHANGES_SENT_MS = 250; // changes wait 100 ms for the ones that come with them
+
+test('a file saved in VS Code, or written in the folder by anything, is reported to the IDE: once, with the others', async () => {
+  await inWindow({ onTool: quietPlugin }, async ({ state, server }) => {
+    await sleep(STARTED_MS);
+    state.save(`${PROJECT}/A.kt`);
+    state.changeOnDisk(`${PROJECT}/A.kt`);      // the watcher sees the save too
+    state.changeOnDisk(`${PROJECT}/src/New.kt`); // Claude Code wrote a file
+    state.changeOnDisk('/some/output', 'output'); // not a file on disk
+    await sleep(CHANGES_SENT_MS);
+    assert.deepEqual(changedOf(server), [`${PROJECT}/A.kt\n${PROJECT}/src/New.kt`]);
+    const call = server.seen.toolCalls.find((a) => a.op === 'changed');
+    assert.equal(call.key, KEY);
+    assert.equal(call.projectPath, PROJECT);
+
+    state.changeOnDisk(`${PROJECT}/B.kt`);
+    await sleep(CHANGES_SENT_MS);
+    assert.deepEqual(changedOf(server), [`${PROJECT}/A.kt\n${PROJECT}/src/New.kt`, `${PROJECT}/B.kt`]);
+  });
+});
+
+test('more changes than can be listed (a build) are reported as one "many": no paths', async () => {
+  await inWindow({ onTool: quietPlugin }, async ({ state, server }) => {
+    await sleep(STARTED_MS);
+    for (let i = 0; i < 500; i++) state.changeOnDisk(`${PROJECT}/build/classes/C${i}.class`);
+    await sleep(CHANGES_SENT_MS);
+    assert.deepEqual(changedOf(server), ['']);
+  });
+});
+
+test('in a folder no IDE is linked to, changes are reported to nobody', async () => {
+  await inWindow({ link: null, onTool: quietPlugin }, async ({ state, server }) => {
+    await sleep(STARTED_MS);
+    state.save(`${PROJECT}/A.kt`);
+    await sleep(CHANGES_SENT_MS);
+    assert.deepEqual(changedOf(server), []);
+  });
+});
+
+test('an IDE that doesn\'t know about changes yet (an older plugin) is no trouble', async () => {
+  const onTool = async (args) => {
+    if (args.op === 'changed') throw { tool: 'Unknown op: changed' };
+    return quietPlugin(args);
+  };
+  await inWindow({ onTool }, async ({ state, server }) => {
+    await sleep(STARTED_MS);
+    state.save(`${PROJECT}/A.kt`);
+    await sleep(CHANGES_SENT_MS);
+    state.save(`${PROJECT}/B.kt`);
+    await sleep(CHANGES_SENT_MS);
+    assert.deepEqual(changedOf(server), [`${PROJECT}/A.kt`, `${PROJECT}/B.kt`]);
+    assert.ok(!state.logs.some((l) => l.startsWith('WARN')), state.logs.join('\n'));
+    assert.deepEqual(state.warnings, []);
+  });
+});
+
+test('lines of a file the IDE saved just now are selected once VS Code has read the file again, not before', async () => {
+  const news = {};
+  await inWindow({ claude: CLAUDE_CODE, onTool: pluginWithEditor(news), settings: FOLLOW }, async ({ state }) => {
+    await sleep(STARTED_MS);
+    state.lines.set(`${PROJECT}/A.kt`, 10);
+    news.editor = { version: 1, path: `${PROJECT}/A.kt`, startLine: 0, endLine: 0, savedAt: 0 };
+    await sleep(FOLLOWED_MS);
+    assert.deepEqual(state.activeEditors, [`${PROJECT}/A.kt:1-1`, '(none)']);
+
+    // five lines typed at the end in the IDE and selected: it saves the file, and says so
+    news.editor = { version: 2, path: `${PROJECT}/A.kt`, startLine: 11, endLine: 15, savedAt: Date.now() };
+    await sleep(FOLLOWED_MS);
+    assert.deepEqual(state.activeEditors.slice(2), [], 'selected in the old text, which has no such lines');
+    state.readAgain(`${PROJECT}/A.kt`, 15);
+    await sleep(FOLLOWED_MS);
+    assert.deepEqual(state.activeEditors.slice(2), [`${PROJECT}/A.kt:11-15`, '(none)']);
+  });
+});
+
+test('a file VS Code had not loaded is read as the IDE saved it: nothing to wait for', async () => {
+  const news = {};
+  await inWindow({ claude: CLAUDE_CODE, onTool: pluginWithEditor(news), settings: FOLLOW }, async ({ state }) => {
+    await sleep(STARTED_MS);
+    news.editor = { version: 1, path: `${PROJECT}/A.kt`, startLine: 3, endLine: 5, savedAt: Date.now() };
+    await sleep(FOLLOWED_MS);
+    assert.deepEqual(state.activeEditors, [`${PROJECT}/A.kt:3-5`, '(none)']);
+  });
+});
+
+test('a save that changed nothing VS Code would read again holds the selection up for a second at most', async () => {
+  const news = {};
+  await inWindow({ claude: CLAUDE_CODE, onTool: pluginWithEditor(news), settings: FOLLOW }, async ({ state }) => {
+    await sleep(STARTED_MS);
+    news.editor = { version: 1, path: `${PROJECT}/A.kt`, startLine: 0, endLine: 0, savedAt: 0 };
+    await sleep(FOLLOWED_MS);
+    news.editor = { version: 2, path: `${PROJECT}/A.kt`, startLine: 3, endLine: 5, savedAt: Date.now() };
+    await sleep(1000 + FOLLOWED_MS + 200);
+    assert.deepEqual(state.activeEditors.slice(2), [`${PROJECT}/A.kt:3-5`, '(none)']);
   });
 });

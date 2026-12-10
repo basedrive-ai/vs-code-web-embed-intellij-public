@@ -296,6 +296,44 @@ see IntelliJ. So the bridge keeps a **mirror**: a VS Code editor showing the sam
     mirror's lines a second time.)
 - Mentions older than 180 s are dropped, so a pick made while VS Code web was down doesn't arrive much later.
 
+### 3.9 Keeping the two sides on the same text (`editor/ChangedOnDisk.kt`, bridge `lib/changes.js`)
+
+IntelliJ and VS Code web each hold their own copy of an open file, and meet only on disk. Two gaps follow from the
+panel being *inside* the IDE's window.
+
+**VS Code web → IntelliJ.** IntelliJ looks at the disk when its window becomes the active one, or a tab is opened
+(its setting for syncing external changes, under **Settings → Appearance & Behavior → System Settings**). With VS Code in a window of its own that is enough: coming
+back activates the IDE's window. Going from the panel to the IDE's editor activates nothing, so a file saved in
+VS Code's editor, or written by Claude Code, kept its old text in an IDE tab that was already open, until
+**Reload from Disk**.
+
+- The bridge watches the folder (`createFileSystemWatcher('**/*')`, plus `onDidSaveTextDocument` for files outside
+  it) and collects the paths for 100 ms (`changeBatcher`). It reports them with
+  `vscodeembed_bridge(op = "changed", paths)`, one absolute path per line.
+- `ChangedOnDisk.read` marks those files dirty and refreshes them (`VfsUtil.markDirtyAndRefresh`, asynchronous, not
+  recursive). Marking them matters: the bridge's report can arrive before the IDE's own file watcher has noticed
+  the change, and a refresh skips files that aren't marked. A path the IDE doesn't know is a new file: the nearest
+  folder it does know is refreshed, which finds it.
+- More than 200 paths in one batch (a build, a checkout) are not listed. The report is empty, the IDE does what it
+  does on window activation (`VirtualFileManager.asyncRefresh`), and the bridge waits a second before the next one.
+- The IDE's own saves come back through VS Code's watcher too. Refreshing a file whose time stamp the IDE already
+  has changes nothing.
+- An unsaved file in the IDE that also changed on disk raises the IDE's usual **File Cache Conflict** question.
+
+> **Not a timer.** Refreshing every second or two would do the same with no bridge change, but it runs whether
+> anything changed or not, and still lags. The bridge already has a file watcher and a channel to the IDE.
+
+**IntelliJ → VS Code web.** Selected lines go to the bridge as line numbers (§3.7, §3.8), and VS Code and Claude Code
+read the file from disk. Text typed since the last save has other line numbers there, or none: the bridge clamped
+the selection to the old text, and lines added at the end were not sent at all.
+
+- `mentionOf` saves the document first when it has unsaved text and a selection, and puts the time in `savedAt`
+  (on the editor news and on a mention).
+- VS Code reads a loaded file again only a moment after it changes on disk. So `documentOf` in the bridge waits
+  until `onDidChangeTextDocument` has fired for that file since `savedAt`, for a second at most (a save that changed
+  no text fires nothing). A file VS Code hadn't loaded is read fresh: nothing to wait for. Both run on the same
+  machine, so the two clocks are one.
+
 ---
 
 ## 4. The flash, and the hidden editor (the hard part)

@@ -14,6 +14,7 @@ import dev.vscodeembed.bridge.IdeLink
 import dev.vscodeembed.bridge.Mention
 import dev.vscodeembed.bridge.mentionOf
 import dev.vscodeembed.browser.BrowserPanel
+import dev.vscodeembed.editor.ChangedOnDisk
 import dev.vscodeembed.editor.IdeOpener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -24,7 +25,8 @@ import kotlin.io.path.exists
 /**
  * The plugin's tools on IntelliJ's MCP server. VS Code Embed Bridge (the VS Code web extension) uses them to open files
  * in the IDE at a line (the built-in `open_file_in_editor` has no line parameter) and, through the one internal tool
- * `vscodeembed_bridge`, to long-poll the IDE's events (mentions, current editor, commands) and to report its view.
+ * `vscodeembed_bridge`, to long-poll the IDE's events (mentions, current editor, commands), to report its view and
+ * to say which files changed on disk.
  * The first two tools are also useful to assistants; the internal one needs the bridge's key ([IdeLink]). Tools for
  * development and tests are in [VsCodeEmbedDevToolset].
  *
@@ -85,13 +87,14 @@ class VsCodeEmbedMcpToolset : McpToolset {
         "tool. Not for assistants or other clients: calls without the extension's key fail.")
     suspend fun vscodeembed_bridge(
         @McpDescription(description = "The extension's key") key: String,
-        @McpDescription(description = "events, result, links or view") op: String,
+        @McpDescription(description = "events, result, links, view or changed") op: String,
         @McpDescription(description = "events: the editor version the caller already has; 0 = none") sinceEditor: Long = 0,
         @McpDescription(description = "events: how long to wait, 1-50 seconds") timeoutSeconds: Int = 15,
         @McpDescription(description = "result: the command's id") id: Int = 0,
         @McpDescription(description = "result: the command's result as JSON") resultJson: String = "",
         @McpDescription(description = "links: true = Claude Code's file links open in the IDE") toIde: Boolean = false,
         @McpDescription(description = "view: claude, split or editor") mode: String = "",
+        @McpDescription(description = "changed: absolute paths, one per line; none = too many to list") paths: String = "",
     ): String {
         if (key != IdeLink.key) mcpFail("vscodeembed_bridge is internal to the plugin and can't be called directly")
         return when (op) {
@@ -111,6 +114,12 @@ class VsCodeEmbedMcpToolset : McpToolset {
                 if (mode !in BrowserPanel.VIEWS) mcpFail("Unknown view: $mode")
                 val panel = panel() ?: mcpFail("No Claude Code GUI panel")
                 panel.setView(mode)
+                "ok"
+            }
+            // files that changed on disk in VS Code web's folder: the IDE reads them again now ([ChangedOnDisk])
+            "changed" -> {
+                val files = ChangedOnDisk.pathsOf(paths)
+                if (files.isEmpty()) ChangedOnDisk.readAll() else withContext(Dispatchers.IO) { ChangedOnDisk.read(files) }
                 "ok"
             }
             else -> mcpFail("Unknown op: $op")

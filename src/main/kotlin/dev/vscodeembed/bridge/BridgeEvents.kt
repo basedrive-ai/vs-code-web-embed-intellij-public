@@ -10,8 +10,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-/** IntelliJ's current editor as Claude Code should see it; [path] "" = no file. Lines are 1-based. */
-data class EditorContext(val version: Long, val path: String, val startLine: Int, val endLine: Int)
+/**
+ * IntelliJ's current editor as Claude Code should see it; [path] "" = no file. Lines are 1-based. [savedAt]: as
+ * [Mention.savedAt].
+ */
+data class EditorContext(val version: Long, val path: String, val startLine: Int, val endLine: Int, val savedAt: Long = 0)
 
 /**
  * A VS Code command for the bridge to run; [argsJson] is a JSON array. [oneWay]: posted without waiting for a result
@@ -74,11 +77,12 @@ class BridgeEvents : Disposable {
     /** Whether picks made with Add to Claude Code are still waiting for the bridge to collect them. */
     fun hasWaitingMentions(): Boolean = synchronized(lock) { mentions.isNotEmpty() }
 
-    fun setEditor(path: String, startLine: Int, endLine: Int) {
+    /** [savedAt] other than 0: the file was saved for this, so the same lines are other text, and news. */
+    fun setEditor(path: String, startLine: Int, endLine: Int, savedAt: Long = 0) {
         synchronized(lock) {
             val current = editor
-            if (current.path == path && current.startLine == startLine && current.endLine == endLine) return
-            editor = EditorContext(current.version + 1, path, startLine, endLine)
+            if (savedAt == 0L && current.path == path && current.startLine == startLine && current.endLine == endLine) return
+            editor = EditorContext(current.version + 1, path, startLine, endLine, savedAt)
         }
         changed()
     }
@@ -105,7 +109,7 @@ class BridgeEvents : Disposable {
 
     /**
      * Waits up to [timeoutMs] for news: mentions, commands, or an editor newer than [sinceEditor]. Returns JSON
-     * `{mentions: [{path, startLine, endLine}], commands: [{id, command, args}], editor: {...} or null}` and clears the
+     * `{mentions: [{path, startLine, endLine, savedAt}], commands: [{id, command, args}], editor: {...} or null}` and clears the
      * mentions and commands it returns. Mentions older than [STALE_MS] and posted commands older than
      * [COMMAND_STALE_MS] are dropped ([now] is the clock, for tests).
      */
@@ -124,14 +128,14 @@ class BridgeEvents : Disposable {
         val current = editor
         return buildString {
             append("""{"mentions":[""")
-            newMentions.joinTo(this, ",") { """{"path":${jsonString(it.path)},"startLine":${it.startLine},"endLine":${it.endLine}}""" }
+            newMentions.joinTo(this, ",") { """{"path":${jsonString(it.path)},"startLine":${it.startLine},"endLine":${it.endLine},"savedAt":${it.savedAt}}""" }
             append("""],"commands":[""")
             newCommands.joinTo(this, ",") { """{"id":${it.id},"command":${jsonString(it.command)},"args":${it.argsJson}}""" }
             append("""],"editor":""")
             if (current.version == sinceEditor) {
                 append("null")
             } else {
-                append("""{"version":${current.version},"path":${jsonString(current.path)},"startLine":${current.startLine},"endLine":${current.endLine}}""")
+                append("""{"version":${current.version},"path":${jsonString(current.path)},"startLine":${current.startLine},"endLine":${current.endLine},"savedAt":${current.savedAt}}""")
             }
             append("}")
         }

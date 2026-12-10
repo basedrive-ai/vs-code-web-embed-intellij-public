@@ -27,7 +27,7 @@ class TrackEditor : ProjectActivity {
             val editor = manager.selectedTextEditor ?: (manager.selectedEditor as? TextEditor)?.editor
             val mention = editor?.let(::mentionOf)
             if (mention == null && manager.openFiles.isNotEmpty()) return
-            events.setEditor(mention?.path.orEmpty(), mention?.startLine ?: 0, mention?.endLine ?: 0)
+            events.setEditor(mention?.path.orEmpty(), mention?.startLine ?: 0, mention?.endLine ?: 0, mention?.savedAt ?: 0)
         }
 
         // A selection being dragged, or extended with the keyboard, changes many times a second, and each change makes

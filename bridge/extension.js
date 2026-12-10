@@ -10,12 +10,16 @@
 //    Code in a copy that is out of sight), and for commands from the panel's buttons.
 //  - It arranges VS Code's editor groups: Claude Code's tabs in the first, everything else ("the editor") in the
 //    second, which is out of sight unless it has something to show or you ask for it (lib/layout.js).
+//  - It tells the IDE which files changed on disk in this folder (saved here, written by Claude Code or by a command
+//    in the terminal), so the IDE shows them as they are now: it looks at the disk by itself only when its window
+//    becomes the active one, and this page is inside that window (lib/changes.js).
 const vscode = require('vscode');
 const path = require('path');
 const ideLink = require('./lib/ide-link');
 const { mcpClient, textOf } = require('./lib/mcp');
 const { projectPath, lineFor, positionOf, describe } = require('./lib/positions');
 const { viewFor, isSpecial, settingsPlan } = require('./lib/layout');
+const { changeBatcher } = require('./lib/changes');
 const VERSION = require('./package.json').version;
 
 // The plugin's MCP tools (mcp/VsCodeEmbedMcpToolset.kt)
@@ -71,6 +75,8 @@ const KEEP_GUARD_MS = 1000;      // the same, for files opened to @-mention line
 const LAYOUT_DEBOUNCE_MS = 60;
 const NO_LINK_RETRY_MS = 5000;
 const CLAUDE_CHECK_MS = 10000;   // Claude Code has started and registered its commands by then
+const SAVED_WAIT_MS = 1000;      // VS Code reads a file again well within this after it changes on disk
+const SAVED_POLL_MS = 25;
 
 let warned = false;
 const activatedAt = Date.now();
@@ -130,6 +136,17 @@ function syncLinks() {
   const toIde = vscode.workspace.isTrusted && filesGoToIde();
   return bridgeCall(client, 'links', { toIde }).catch((e) => log.warn(`couldn't set where links open: ${e.message}`));
 }
+
+/**
+ * Tells the IDE which files changed on disk: it reads those again. An empty list: too many to name, it looks at all
+ * of them. With no IDE linked to this folder there is nobody to tell.
+ */
+function tellChanged(paths) {
+  if (!ide().key) return Promise.resolve();
+  return bridgeCall(client, 'changed', { paths: paths.join('\n') }).then(undefined, ignore('tell the IDE what changed'));
+}
+
+const changes = changeBatcher({ send: tellChanged });
 
 function warnOnce(filePath, e) {
   if (warned) return;
@@ -570,6 +587,23 @@ function mirrorColumn() {
   return claudeTab() ? vscode.ViewColumn.Two : vscode.ViewColumn.One;
 }
 
+const textChangedAt = new Map(); // a loaded file → when VS Code last changed its text: typed in, or read again from disk
+
+/**
+ * The file's document. `savedAt`: when the IDE saved it for this (0: it didn't). The IDE's lines are those of the
+ * text it saved, and VS Code reads a file it has loaded again only a moment after it changes on disk: until then the
+ * lines aren't there, or are other lines. So wait for that, but not forever (a save that changed nothing changes no
+ * text here).
+ */
+async function documentOf(uri, savedAt) {
+  const key = uri.toString();
+  const loaded = vscode.workspace.textDocuments.some((d) => d.uri.toString() === key);
+  const doc = await vscode.workspace.openTextDocument(uri);
+  if (!savedAt || !loaded || doc.isDirty) return doc; // read from disk just now; or edited here, and never read again
+  while ((textChangedAt.get(key) || 0) < savedAt && Date.now() - savedAt < SAVED_WAIT_MS) await sleep(SAVED_POLL_MS);
+  return doc;
+}
+
 async function showMirror(ed) {
   if (!cfg().get('followIntelliJEditor')) return;
   log.debug(`follow the IDE's editor: ${ed.path ? describe(ed) : '(none)'}`);
@@ -580,7 +614,7 @@ async function showMirror(ed) {
       return;
     }
     const uri = vscode.Uri.file(ed.path);
-    const doc = await vscode.workspace.openTextDocument(uri);
+    const doc = await documentOf(uri, ed.savedAt);
     const range = ed.startLine > 0
       ? (() => {
           const first = Math.min(ed.startLine, doc.lineCount) - 1;
@@ -709,7 +743,7 @@ async function addToClaude(items) {
       (e) => couldntAdd(whole.map((u) => u.fsPath).join(', '), path.basename(whole[0].fsPath), e));
   }
   for (const m of items.filter((i) => i.startLine > 0)) {
-    await addLines(vscode.Uri.file(m.path), m.startLine, Math.max(m.endLine, m.startLine)).then(
+    await addLines(vscode.Uri.file(m.path), m.startLine, Math.max(m.endLine, m.startLine), m.savedAt).then(
       () => log.info(`added to Claude Code: ${describe(m)}`),
       (e) => couldntAdd(describe(m), path.basename(m.path), e));
   }
@@ -732,11 +766,11 @@ function couldntAdd(what, shortName, e) {
  * Claude Code makes a line mention only from the active editor's selection, so open the file here (briefly, not sent
  * to the IDE), select the lines, run its Insert @-Mention command, and close the tab again.
  */
-async function addLines(uri, start, end) {
+async function addLines(uri, start, end, savedAt) {
   const key = uri.toString();
   keepInVsCode.add(key);
   try {
-    const doc = await vscode.workspace.openTextDocument(uri);
+    const doc = await documentOf(uri, savedAt);
     const first = Math.min(start, doc.lineCount) - 1;
     const last = Math.min(end, doc.lineCount) - 1;
     const selection = new vscode.Range(first, 0, last, doc.lineAt(last).text.length);
@@ -785,6 +819,8 @@ function activate(context) {
       if (editor) setTimeout(() => forward(editor).catch(failed('open in the IDE')), OPEN_SETTLE_MS);
     }),
     vscode.commands.registerCommand('vscodeEmbed.openInIntelliJ', openInIntelliJ),
+    vscode.workspace.onDidChangeTextDocument((e) => textChangedAt.set(e.document.uri.toString(), Date.now())),
+    vscode.workspace.onDidCloseTextDocument((doc) => textChangedAt.delete(doc.uri.toString())),
     vscode.window.onDidChangeTextEditorSelection(onSelectionChanged),
     vscode.window.tabGroups.onDidChangeTabs(scheduleLayout),
     vscode.window.tabGroups.onDidChangeTabGroups(scheduleLayout),
@@ -810,6 +846,13 @@ function activate(context) {
   } else {
     setTimeout(() => startLayout(context).catch(failed('layout')), RESTORE_EDITORS_MS);
   }
+  // What changes on disk in this folder, whoever changes it; and what is saved here, wherever it is.
+  const watcher = vscode.workspace.createFileSystemWatcher('**/*');
+  const changed = (uri) => { if (uri.scheme === 'file') changes.add(uri.fsPath); };
+  context.subscriptions.push(
+    watcher, watcher.onDidChange(changed), watcher.onDidCreate(changed), watcher.onDidDelete(changed),
+    vscode.workspace.onDidSaveTextDocument((doc) => changed(doc.uri)),
+  );
   let stopped = false;
   context.subscriptions.push({ dispose: () => { stopped = true; } });
   syncLinks();
