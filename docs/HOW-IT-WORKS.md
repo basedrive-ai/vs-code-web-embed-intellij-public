@@ -1,4 +1,4 @@
-# How VS Code Embed works (and how we got there)
+# How Claude Code GUI: VS Code Embed works (and how we got there)
 
 This is a learning document: what the plugin does, how each piece works, which ideas failed on the way and why, and
 the techniques that made it possible to build and test it without clicking around by hand.
@@ -27,7 +27,7 @@ the editor:
 ```
 ┌──────────────────────────── IntelliJ IDEA ─────────────────────────────┐
 │                                                                        │
-│  VS Code Embed plugin (Java + Kotlin)                                    │
+│  The IntelliJ plugin (Java + Kotlin)                                     │
 │   ├─ VsCodeServer ── starts `code serve-web` on 127.0.0.1:<own port>   │
 │   ├─ VsCodeBridge ── installs the bridge extension into VS Code web    │
 │   ├─ BrowserPanel ── JCEF (embedded Chromium) showing VS Code web      │
@@ -228,7 +228,7 @@ Claude Code shows "📄 Foo.java" or "18 lines selected" by reading VS Code's **
 see IntelliJ. So the bridge keeps a **mirror**: a VS Code editor showing the same file and selection as IntelliJ.
 
 - `TrackEditor` (Kotlin `ProjectActivity`) listens to IntelliJ's `FileEditorManagerListener` and `SelectionListener`.
-  It writes `{path, startLine, endLine}` into `BridgeEvents` and bumps a version number. When focus is in the VS Code Embed
+  It writes `{path, startLine, endLine}` into `BridgeEvents` and bumps a version number. When focus is in the plugin's
   panel (no selected text editor), it keeps the last file rather than clearing.
 - A selection being dragged changes many times a second, so `TrackEditor` passes on only the selection it settles on
   (200 ms); a switch to another file goes at once.

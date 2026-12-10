@@ -245,7 +245,7 @@ internal class ProjectSetup(private val project: Project, private val scope: Cor
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) { // an IDE without this API: the other signs of a quiet IDE still count
-                LOG.info("VS Code Embed: couldn't ask the IDE whether the project is set up ($e)")
+                LOG.info("Claude Code GUI: couldn't ask the IDE whether the project is set up ($e)")
             }
             inProgress = false
         }

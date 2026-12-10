@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Add to Claude Code: in an editor, the selected lines (or the whole file); in the Project view, the selected files and
- * folders. Shows the VS Code Embed tool window, where the bridge puts them in Claude Code's message box as @-mentions.
+ * folders. Shows the plugin's tool window, where the bridge puts them in Claude Code's message box as @-mentions.
  */
 class AddToClaudeCodeAction : DumbAwareAction() {
 

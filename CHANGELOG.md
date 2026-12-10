@@ -1,7 +1,18 @@
 # Changelog
 
-All notable changes to VS Code Embed. The newest version's notes also appear as the plugin's change
-notes on the JetBrains Marketplace (build.gradle.kts reads this file).
+All notable changes to Claude Code GUI: VS Code Embed (called VS Code Embed up to 1.0.0-beta.2). The newest
+version's notes also appear as the plugin's change notes on the JetBrains Marketplace (build.gradle.kts reads this
+file).
+
+## 1.0.0-beta.4
+
+- **The new name, everywhere in the IDE.** 1.0.0-beta.3 renamed the plugin, but the IDE still said VS Code Embed in
+  many places. The tool window (its button, its header and **View → Tool Windows**) and the notification groups now
+  say Claude Code GUI: VS Code Embed, and the actions in the ⚙ menu and Find Action start with **Claude Code GUI:**,
+  as in **Claude Code GUI: Reload**. The setup page, the notifications and the guide use the new name too. The tool
+  window stays where you docked it, and your notification settings stay as they are.
+- **The bridge keeps its name.** VS Code Embed Bridge, the extension the plugin installs into VS Code web, is still
+  called that, and so are its commands in VS Code's command palette (**VS Code Embed: …**).
 
 ## 1.0.0-beta.3
 

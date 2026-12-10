@@ -1,8 +1,8 @@
-# Privacy policy: VS Code Embed
+# Privacy policy for Claude Code GUI: VS Code Embed
 
 *Basedrive Technologies. Effective 3 December 2026.*
 
-VS Code Embed is an IntelliJ plugin that shows VS Code web, running on your own computer, inside an IntelliJ tool
+Claude Code GUI: VS Code Embed is an IntelliJ plugin that shows VS Code web, running on your own computer, inside an IntelliJ tool
 window.
 
 **What the plugin collects: nothing.** It has no telemetry, analytics, crash reporting, accounts or advertising, and

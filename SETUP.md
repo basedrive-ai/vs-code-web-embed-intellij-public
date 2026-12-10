@@ -1,4 +1,4 @@
-# Setting up VS Code Embed
+# Setting up Claude Code GUI: VS Code Embed
 
 Claude Code's VS Code panel inside IntelliJ, with Claude's file links opening in IntelliJ's editor.
 About 10 minutes, once. macOS, Windows or Linux. Shortcuts below are the macOS ones: on Windows and Linux, use Ctrl
@@ -10,7 +10,7 @@ instead of Cmd.
 - **Visual Studio Code**, installed the usual way (macOS: in `/Applications`; Windows: the User or System installer;
   Linux: .deb, .rpm or Snap) or with its `code` command on PATH, with the **Claude Code** extension, and you signed in to Claude Code
 
-VS Code Embed shows *VS Code web* (VS Code running in a browser, served from your own computer) inside IntelliJ.
+The plugin shows *VS Code web* (VS Code running in a browser, served from your own computer) inside IntelliJ.
 VS Code web keeps **its own extensions and settings**, separate from desktop VS Code, so Claude Code gets installed
 there too (step 4). Desktop VS Code is never changed.
 
@@ -23,14 +23,14 @@ IntelliJ → **Settings → Tools → MCP Server**:
    transport**. The row then says **Configured (HTTP Stream)**.
 3. **OK**.
 
-That's it. The first tick lets VS Code Embed open files in IntelliJ; the second lets Claude Code use IntelliJ itself
-(open files, find usages, check for errors, refactor), in the VS Code Embed panel and in the `claude` CLI alike.
+That's it. The first tick lets the plugin open files in IntelliJ; the second lets Claude Code use IntelliJ itself
+(open files, find usages, check for errors, refactor), in the plugin's panel and in the `claude` CLI alike.
 
 Good to know:
 
-- **HTTP Stream**, not SSE or Stdio: that's the transport VS Code Embed uses too. The address is
+- **HTTP Stream**, not SSE or Stdio: that's the transport the plugin uses too. The address is
   `http://127.0.0.1:<Port>/stream` (Port is on the same page, normally 64342). `http`, not `https`: it only listens on
-  your own computer. VS Code Embed finds the address by itself, whatever the port.
+  your own computer. The plugin finds the address by itself, whatever the port.
 - **No Claude Code row?** Install Claude Code first (step 4 for VS Code web, or the `claude` CLI), then come back here.
   Or register it from Terminal instead:
   `claude mcp add --scope user --transport http idea http://127.0.0.1:64342/stream`
@@ -39,7 +39,7 @@ Good to know:
 
 ## 2. Install the plugin
 
-**From the Marketplace:** IntelliJ → **Settings → Plugins → Marketplace** → search **VS Code Embed** → **Install** →
+**From the Marketplace:** IntelliJ → **Settings → Plugins → Marketplace** → search **Claude Code GUI: VS Code Embed** → **Install** →
 restart IntelliJ.
 
 **From the release file**, for a version the Marketplace doesn't have yet (JetBrains reviews every update before it
@@ -53,11 +53,11 @@ appears there, which takes a couple of working days):
 3. IntelliJ → **Settings → Plugins → ⚙ (gear) → Install Plugin from Disk…** → pick the zip.
 4. Restart IntelliJ.
 
-## 3. Open VS Code Embed
+## 3. Open the panel
 
-**View → Tool Windows → VS Code Embed** (it docks on the right).
+**View → Tool Windows → Claude Code GUI: VS Code Embed** (it docks on the right).
 
-The panel checks what it needs and shows a short **Set up VS Code Embed** list if anything is missing:
+The panel checks what it needs and shows a short **Set up Claude Code GUI** list if anything is missing:
 
 1. **Visual Studio Code**: not found → **Download Visual Studio Code** and install it.
 2. **IntelliJ's MCP server**: off → **Open MCP Server Settings** → tick **Enable MCP Server** (step 1).
@@ -69,7 +69,7 @@ opens VS Code with what there is. To see the list again later: ⚙ (the panel's 
 
 The first time, the panel shows *Downloading VS Code web*, with a progress bar, while VS Code downloads its web
 version (some 250 MB). That is Microsoft's software, VS Code Server, which your VS Code downloads itself from
-Microsoft's servers: VS Code Embed downloads nothing of its own. It takes a few minutes, often 3 to 5 depending on your
+Microsoft's servers: the plugin downloads nothing of its own. It takes a few minutes, often 3 to 5 depending on your
 connection, and happens once. There is nothing to do but wait, and you can go on working in the IDE meanwhile: VS Code
 appears by itself, with Claude Code filling the view.
 
@@ -105,7 +105,7 @@ Then press **↻ Reload** in the panel.
    then press ↻ in the view.
 2. Ask Claude about a file and click the file link in its answer: it opens in IntelliJ at that line.
 
-Done. From now on: open IntelliJ, open the VS Code Embed view. This guide comes with the plugin: ⚙ → **Guide**
+Done. From now on: open IntelliJ, open the **Claude Code GUI: VS Code Embed** tool window. This guide comes with the plugin: ⚙ → **Guide**
 opens it in an editor tab.
 
 ## Everyday notes
@@ -127,7 +127,7 @@ opens it in an editor tab.
   bar); hide what you don't want from VS Code's own **View → Appearance** menu. Without it, Claude Code's tabs and
   panel fill the whole view, over all of that: what is open in VS Code stays open under them and is there again
   with **Show Editor**. One exception: in a view too narrow for them (some 400 px with both of VS Code's side bars
-  open), the side bars would leave Claude Code no room, so VS Code Embed closes them and the bottom panel; with
+  open), the side bars would leave Claude Code no room, so the plugin closes them and the bottom panel; with
   **Show Editor** they are a click away in VS Code's activity bar. VS Code's command palette (Cmd+Shift+P), menus, dialogs and notifications show over Claude
   Code either way.
 - **Claude sees your IntelliJ editor**: the current file or selected lines show in Claude Code's context chip.
@@ -138,7 +138,7 @@ opens it in an editor tab.
   your own computer). Use your computer's own dictation in Claude's message box (macOS: press 🌐/fn twice), or
   Claude Code in desktop VS Code or the `claude` CLI (`/voice`).
 - **Smooth scrolling**: IntelliJ runs its embedded Chromium in a separate process by default, which makes the view
-  scroll slowly. So the first time the view opens, VS Code Embed turns on the IDE's in-process mode and tells you: it
+  scroll slowly. So the first time the view opens, the plugin turns on the IDE's in-process mode and tells you: it
   is an IDE-wide setting and takes effect after a restart (**Restart IDE** on the notification; **Keep Out-of-Process
   Mode** leaves the IDE as it was). Later: ⚙ → **Chromium In-Process Mode (Smoother Scrolling)**. In-process, the view is a native
   Chromium view and scrolls like a browser. On a Mac, the view then says **Waiting for the IDE to finish starting …**
@@ -169,17 +169,17 @@ Either way, the bridge updates itself.
 | Parts of VS Code are missing with **Show Editor** on (tabs, title bar, status bar, activity bar) | They are hidden in VS Code itself: its **View → Appearance** menu shows them again. |
 | No Claude Code tab is open | **Claude Code Only** in the title bar opens one. |
 | Claude says it has no IntelliJ tools | Claude Code isn't connected to IntelliJ's MCP server, or the server is off (both in step 1). Check with `claude mcp list`; then start a new chat. |
-| Scrolling is slow | The IDE hasn't restarted since VS Code Embed turned on in-process mode, or the mode is off: ⚙ → **Chromium In-Process Mode (Smoother Scrolling)** (ticked = on) → **Restart IDE**. |
+| Scrolling is slow | The IDE hasn't restarted since the plugin turned on in-process mode, or the mode is off: ⚙ → **Chromium In-Process Mode (Smoother Scrolling)** (ticked = on) → **Restart IDE**. |
 | A notification of the IDE over the view can't be clicked (in-process mode) | It should react as anywhere else. Should one not: the same notification is in the IDE's **Notifications** tool window (the bell in the tool window bar), and please report it. |
 | The IDE crashes a few seconds after it starts (Mac, in-process mode) | Start it again: it happens only at the moment Chromium is loaded, once per start, and the view waits for a quiet moment to do it, which makes it rare. If it keeps happening, turn off ⚙ → **Chromium In-Process Mode** (scrolling is slow then) and please report it. |
 | "Only opens local pages" | By design: use **Open in system browser** in the notification. |
-| *didn't accept VS Code Embed's token* | A VS Code web left over from before: press **Restart** in the title bar. |
+| *didn't accept the plugin's token* | A VS Code web left over from before: press **Restart** in the title bar. |
 | Add to Claude Code does nothing, or *Claude Code hasn't received it* | VS Code web isn't connected to IntelliJ: ⚙ → **Setup…** shows whether the MCP server is on; then ↻ Reload. |
 | Reporting a problem | ⚙ → **Copy Diagnostics** and paste it into your report: versions, and what is installed, running and connected. Send it to basedrivetechnologies@gmail.com. |
 
 ## Uninstalling
 
-1. **Settings → Plugins → VS Code Embed → Uninstall** → restart IntelliJ.
+1. **Settings → Plugins → Claude Code GUI: VS Code Embed → Uninstall** → restart IntelliJ.
 2. Optional: delete `~/.vscode-embed`. VS Code web's own files: `~/.vscode-server`, `~/.vscode/cli/serve-web`.
    The bridge set three of VS Code web's user settings, where you hadn't set them yourself
    (`claudeCode.preferredLocation`, `workbench.editor.useModal`, `workbench.startupEditor`): they only matter in VS

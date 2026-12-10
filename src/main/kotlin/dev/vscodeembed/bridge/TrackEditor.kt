@@ -22,7 +22,7 @@ class TrackEditor : ProjectActivity {
         fun update() {
             if (project.isDisposed) return
             val manager = FileEditorManager.getInstance(project)
-            // With focus outside the editors (e.g. in the VS Code Embed panel) selectedTextEditor can be null: fall back
+            // With focus outside the editors (e.g. in the plugin's panel) selectedTextEditor can be null: fall back
             // to the selected editor, and keep the last file unless no files are open at all.
             val editor = manager.selectedTextEditor ?: (manager.selectedEditor as? TextEditor)?.editor
             val mention = editor?.let(::mentionOf)

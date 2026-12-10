@@ -72,7 +72,7 @@ object LocalOnly {
             override fun onBeforeResourceLoad(browser: CefBrowser?, frame: CefFrame?, request: CefRequest): Boolean {
                 val url = request.url
                 if (isAllowedSubresource(url) || isAllowedNavigation(url)) return false
-                LOG.info("VS Code Embed blocked non-local request: $url")
+                LOG.info("Claude Code GUI blocked non-local request: $url")
                 return true // cancel
             }
 
@@ -80,7 +80,7 @@ object LocalOnly {
                 browser: CefBrowser?, frame: CefFrame?, request: CefRequest?, response: CefResponse?, newUrl: StringRef,
             ) {
                 if (!isAllowedSubresource(newUrl.get())) {
-                    LOG.info("VS Code Embed blocked redirect to: ${newUrl.get()}")
+                    LOG.info("Claude Code GUI blocked redirect to: ${newUrl.get()}")
                     newUrl.set(BLOCKED_REDIRECT)
                 }
             }
@@ -93,7 +93,7 @@ object LocalOnly {
                 val url = request.url
                 val mainFrame = frame == null || frame.isMain
                 if (isAllowedNavigation(url) || (!mainFrame && isVsCodeWebviewHost(url))) return false
-                LOG.info("VS Code Embed blocked navigation: $url")
+                LOG.info("Claude Code GUI blocked navigation: $url")
                 if (mainFrame) onBlockedNavigation(url)
                 return true // cancel
             }

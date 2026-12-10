@@ -1,6 +1,12 @@
 package dev.vscodeembed
 
-/** Identifiers shared across the plugin; each must match `plugin.xml` (or, for bridge commands, `bridge/extension.js`). */
+/**
+ * Identifiers shared across the plugin; each must match `plugin.xml` (or, for bridge commands, `bridge/extension.js`).
+ *
+ * They are ids, not what users read: the IDE keeps each user's docking of the tool window and settings for the
+ * notification groups by them, so they stay "VS Code Embed" though the plugin is now Claude Code GUI: VS Code Embed.
+ * The names shown are in `messages/VsCodeEmbedBundle.properties`.
+ */
 object VsCodeEmbed {
 
     /** The tool window that shows VS Code web. */

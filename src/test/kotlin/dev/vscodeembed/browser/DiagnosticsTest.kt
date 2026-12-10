@@ -27,7 +27,7 @@ class DiagnosticsTest {
     @Test
     fun `every fact is on a line of its own`() {
         val lines = Diagnostics.format(facts).lines()
-        assertEquals("VS Code Embed 1.0.0", lines.first())
+        assertEquals("Claude Code GUI: VS Code Embed 1.0.0", lines.first())
         assertTrue("VS Code web: running at http://127.0.0.1:49231" in lines)
         assertTrue("Claude Code in VS Code web: installed" in lines)
         assertTrue("MCP server: on, http://127.0.0.1:64342/stream" in lines)

@@ -42,7 +42,7 @@ import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
 
 /**
- * The VS Code Embed tool window's content: VS Code web in the IDE's embedded Chromium, or, while that can't be shown,
+ * The content of the plugin's tool window: VS Code web in the IDE's embedded Chromium, or, while that can't be shown,
  * a page saying why ([SetupPage]): starting, the setup checklist, an error. Starts the server first if needed.
  */
 class BrowserPanel(private val project: Project) : JPanel(CardLayout()), Disposable {
@@ -393,7 +393,7 @@ class BrowserPanel(private val project: Project) : JPanel(CardLayout()), Disposa
         )
         if (start) {
             LOG.info(
-                "VS Code Embed: loading Chromium into the IDE's process: ${quietStart.reason}, " +
+                "Claude Code GUI: loading Chromium into the IDE's process: ${quietStart.reason}, " +
                     "${quietStart.waitedMs} ms after VS Code web was ready (${quietStart.latest})",
             )
             QuietStart.start()
@@ -485,7 +485,7 @@ class BrowserPanel(private val project: Project) : JPanel(CardLayout()), Disposa
         /** IDE actions whose shortcuts still work while the browser has focus, so you can get back to the IDE. */
         private val IDE_ACTIONS_KEPT = setOf("HideActiveWindow", "JumpToLastWindow")
 
-        /** The panel in [project]'s VS Code Embed tool window, if it shows one. Call on the EDT. */
+        /** The panel in the plugin's tool window in [project], if it shows one. Call on the EDT. */
         fun of(project: Project?): BrowserPanel? {
             if (project == null) return null
             val window = ToolWindowManager.getInstance(project).getToolWindow(VsCodeEmbed.TOOL_WINDOW_ID) ?: return null

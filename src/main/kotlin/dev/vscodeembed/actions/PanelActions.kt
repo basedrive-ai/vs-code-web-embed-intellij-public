@@ -9,7 +9,7 @@ import dev.vscodeembed.Guide
 import dev.vscodeembed.browser.BrowserPanel
 import dev.vscodeembed.server.VsCodeServer
 
-// The VS Code Embed panel's actions: in its title bar, its ⚙ menu, and Find Action. Their text, description and icon
+// The panel's actions: in its title bar, its ⚙ menu, and Find Action. Their text, description and icon
 // come from plugin.xml.
 
 /** An action on the project's [BrowserPanel]; disabled while there is none. */
@@ -38,7 +38,7 @@ class RestartAction : PanelAction() {
     override fun perform(panel: BrowserPanel) = panel.restartServer()
 }
 
-/** The setup checklist, also when nothing is missing: what VS Code Embed needs and whether it's there. */
+/** The setup checklist, also when nothing is missing: what the plugin needs and whether it's there. */
 class SetupAction : PanelAction() {
     override fun perform(panel: BrowserPanel) = panel.showSetup()
 }

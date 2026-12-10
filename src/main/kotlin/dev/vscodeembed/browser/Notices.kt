@@ -19,7 +19,7 @@ internal object Notices {
         val notification = NotificationGroupManager.getInstance()
             .getNotificationGroup(VsCodeEmbed.NOTIFICATION_GROUP)
             .createNotification(
-                "VS Code Embed only opens local pages",
+                "Claude Code GUI only opens local pages",
                 "$shown is not on this machine (localhost / 127.0.0.1).",
                 NotificationType.WARNING,
             )

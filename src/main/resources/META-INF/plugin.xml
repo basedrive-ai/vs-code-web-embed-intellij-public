@@ -5,7 +5,7 @@
   <description><![CDATA[
     <p><b>Use Claude Code's GUI inside IntelliJ IDEA: the VS Code extension itself, not a rebuild - MIT, open
     source</b></p>
-    <p>Unlike plugins that rebuild Claude Code's interface as a custom GUI, VS Code Embed runs the real one: VS Code
+    <p>Unlike plugins that rebuild Claude Code's interface as a custom GUI, this plugin runs the real one: VS Code
     web, from your own Visual Studio Code installation, inside the IDE's built-in Chromium, with Anthropic's own Claude
     Code extension in it. A small bridge connects it to IntelliJ's editor, so there is no copy of the interface to
     fall behind when Claude Code changes.</p>
@@ -32,17 +32,20 @@
     <ol>
       <li>Install Visual Studio Code, if you don't have it.</li>
       <li>Turn on IntelliJ's MCP server: <b>Settings | Tools | MCP Server</b> | <b>Enable MCP Server</b>.</li>
-      <li>Open <b>View | Tool Windows | VS Code Embed</b>. The panel lists anything that's missing, with a button for
+      <li>Open <b>View | Tool Windows | Claude Code GUI: VS Code Embed</b>. The panel lists anything that's missing, with a button for
           each step, and moves on by itself when a step is done. The first start downloads VS Code web (a few minutes).</li>
       <li>Install the Claude Code extension in VS Code web (the panel's <b>Install Claude Code</b> button) and sign in.</li>
     </ol>
     <p>The step-by-step guide, with everyday notes and troubleshooting, comes with the plugin: the panel's
-    gear menu | <b>Guide</b>, or <b>VS Code Embed: Guide</b> in Find Action. Works on macOS, Windows and Linux.</p>
+    gear menu | <b>Guide</b>, or <b>Claude Code GUI: Guide</b> in Find Action. Works on macOS, Windows and Linux.</p>
     <p><b>Beta.</b> This is a beta of version 1.0. Something doesn't work? The panel's gear menu |
     <b>Copy Diagnostics</b>, and send it to basedrivetechnologies@gmail.com.</p>
     <p>Unofficial. Not affiliated with or endorsed by Anthropic, Microsoft or JetBrains. Claude is a trademark of
     Anthropic; Visual Studio Code is a trademark of Microsoft.</p>
   ]]></description>
+
+  <!-- The tool window's title comes from here: its id below stays "VS Code Embed" (messages/VsCodeEmbedBundle.properties). -->
+  <resource-bundle>messages.VsCodeEmbedBundle</resource-bundle>
 
   <dependencies>
     <plugin id="com.intellij.modules.platform"/>
@@ -54,13 +57,16 @@
 
   <extensions defaultExtensionNs="com.intellij">
     <registryKey key="vscodeembed.dev.tools" defaultValue="false"
-                 description="VS Code Embed, for development and tests: adds MCP tools that run VS Code commands and JavaScript in the panel and take pictures of it"/>
+                 description="Claude Code GUI: VS Code Embed, for development and tests: adds MCP tools that run VS Code commands and JavaScript in the panel and take pictures of it"/>
     <toolWindow id="VS Code Embed"
                 anchor="right"
                 icon="/icons/toolWindow.svg"
                 factoryClass="dev.vscodeembed.browser.BrowserToolWindowFactory"/>
-    <notificationGroup id="VS Code Embed" displayType="BALLOON"/>
-    <notificationGroup id="VS Code Embed Tips" displayType="STICKY_BALLOON"/>
+    <!-- Their ids stay as they were (the IDE keeps each user's settings for them by id); the names shown are in the bundle. -->
+    <notificationGroup id="VS Code Embed" displayType="BALLOON"
+                       bundle="messages.VsCodeEmbedBundle" key="notification.group.main"/>
+    <notificationGroup id="VS Code Embed Tips" displayType="STICKY_BALLOON"
+                       bundle="messages.VsCodeEmbedBundle" key="notification.group.tips"/>
     <postStartupActivity implementation="dev.vscodeembed.bridge.TrackEditor"/>
   </extensions>
 
@@ -74,40 +80,40 @@
 
   <actions>
     <action id="dev.vscodeembed.Reload" class="dev.vscodeembed.actions.ReloadAction"
-            text="VS Code Embed: Reload" description="Reload VS Code web in the VS Code Embed panel" icon="AllIcons.Actions.Refresh"/>
+            text="Claude Code GUI: Reload" description="Reload VS Code web in the panel" icon="AllIcons.Actions.Refresh"/>
     <action id="dev.vscodeembed.Restart" class="dev.vscodeembed.actions.RestartAction"
-            text="VS Code Embed: Restart VS Code Web" description="Stop and restart VS Code web (ends terminals and Claude tasks running in it)"
+            text="Claude Code GUI: Restart VS Code Web" description="Stop and restart VS Code web (ends terminals and Claude tasks running in it)"
             icon="AllIcons.Actions.Restart"/>
     <action id="dev.vscodeembed.ClaudeOnly" class="dev.vscodeembed.actions.ClaudeOnlyAction"
-            text="VS Code Embed: Claude Code Only" description="Claude Code fills the panel (VS Code's editor shows only while it has something to look at, such as an edit Claude proposes)"
+            text="Claude Code GUI: Claude Code Only" description="Claude Code fills the panel (VS Code's editor shows only while it has something to look at, such as an edit Claude proposes)"
             icon="/icons/claudeOnly.svg"/>
     <action id="dev.vscodeembed.ShowEditor" class="dev.vscodeembed.actions.ShowEditorAction"
-            text="VS Code Embed: Show Editor" description="All of VS Code web: its editor stays beside Claude Code"
+            text="Claude Code GUI: Show Editor" description="All of VS Code web: its editor stays beside Claude Code"
             icon="/icons/showEditor.svg"/>
     <action id="dev.vscodeembed.InProcessMode" class="dev.vscodeembed.browser.InProcessMode$Toggle"
-            text="VS Code Embed: Chromium In-Process Mode (Smoother Scrolling)"
+            text="Claude Code GUI: Chromium In-Process Mode (Smoother Scrolling)"
             description="Run the IDE's embedded Chromium in-process: the panel scrolls smoothly (IDE-wide, needs a restart)"/>
     <action id="dev.vscodeembed.KeepRunning" class="dev.vscodeembed.actions.KeepRunningAction"
-            text="VS Code Embed: Keep VS Code Web Running After the IDE Quits"
+            text="Claude Code GUI: Keep VS Code Web Running After the IDE Quits"
             description="Terminals and Claude tasks in VS Code web survive an IDE restart. Restart VS Code Web still stops it"/>
     <action id="dev.vscodeembed.Setup" class="dev.vscodeembed.actions.SetupAction"
-            text="VS Code Embed: Setup…" description="Show what VS Code Embed needs and whether it's in place"
+            text="Claude Code GUI: Setup…" description="Show what the plugin needs and whether it's in place"
             icon="AllIcons.General.Settings"/>
     <action id="dev.vscodeembed.Guide" class="dev.vscodeembed.actions.GuideAction"
-            text="VS Code Embed: Guide" description="Setting up, everyday use and troubleshooting: the guide that comes with the plugin, in an editor tab"
+            text="Claude Code GUI: Guide" description="Setting up, everyday use and troubleshooting: the guide that comes with the plugin, in an editor tab"
             icon="AllIcons.Actions.Help"/>
     <action id="dev.vscodeembed.OpenInBrowser" class="dev.vscodeembed.actions.OpenInBrowserAction"
-            text="VS Code Embed: Open in Browser"
+            text="Claude Code GUI: Open in Browser"
             description="Open this project's VS Code web in your browser, e.g. to sign in or to install an extension"
             icon="AllIcons.General.Web"/>
     <action id="dev.vscodeembed.CopyDiagnostics" class="dev.vscodeembed.actions.CopyDiagnosticsAction"
-            text="VS Code Embed: Copy Diagnostics"
+            text="Claude Code GUI: Copy Diagnostics"
             description="Copy versions and the state of VS Code web, Claude Code and the MCP server, for a bug report"
             icon="AllIcons.Actions.Copy"/>
     <action id="dev.vscodeembed.AddToClaudeCode"
             class="dev.vscodeembed.actions.AddToClaudeCodeAction"
             text="Add to Claude Code"
-            description="Adds the selected lines, file or folders to Claude Code's message box in VS Code Embed"
+            description="Adds the selected lines, file or folders to Claude Code's message box in the panel"
             icon="AllIcons.General.Add">
       <add-to-group group-id="EditorPopupMenu" anchor="last"/>
       <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>

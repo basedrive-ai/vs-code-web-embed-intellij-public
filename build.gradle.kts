@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ai.basedrive"
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 
 repositories {
     mavenCentral()
@@ -114,7 +114,7 @@ tasks.test {
 }
 
 // ./gradlew integrationTest: the server code against the real `code serve-web` (needs Visual Studio Code; starts a
-// VS Code web for a few seconds). With its own home folder under build/, so your own VS Code Embed is left alone.
+// VS Code web for a few seconds). With its own home folder under build/, so your own installation is left alone.
 tasks.register<Test>("integrationTest") {
     description = "Runs the tests that start the real VS Code web."
     group = "verification"

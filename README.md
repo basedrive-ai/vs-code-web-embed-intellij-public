@@ -1,17 +1,17 @@
-<p align="center"><img src="docs/images/logo.svg" width="96" alt="VS Code Embed logo"></p>
+<p align="center"><img src="docs/images/logo.svg" width="96" alt="Claude Code GUI: VS Code Embed logo"></p>
 
 # Claude Code GUI: VS Code Embed
 
 **Unofficial: Claude Code's VS Code panel inside IntelliJ IDEA.**
 
-VS Code Embed shows VS Code web, with the Claude Code extension, in an IntelliJ tool window, and opens the files Claude
+The plugin shows VS Code web, with the Claude Code extension, in an IntelliJ tool window, and opens the files Claude
 points you to in IntelliJ's own editor at the right line. You keep IntelliJ for code, and get Claude Code's graphical
 panel next to it.
 
 > Not affiliated with or endorsed by Anthropic, Microsoft or JetBrains. "Claude" and "Claude Code" are trademarks of
 > Anthropic; "Visual Studio Code" of Microsoft; "IntelliJ IDEA" of JetBrains.
 
-**Install:** IntelliJ → **Settings → Plugins → Marketplace** → search **VS Code Embed**. For a version the Marketplace
+**Install:** IntelliJ → **Settings → Plugins → Marketplace** → search **Claude Code GUI: VS Code Embed**. For a version the Marketplace
 doesn't have yet (JetBrains reviews every update, a couple of working days), download `vscode-embed-<version>.zip`
 from [Releases](../../releases) and install it with **Settings → Plugins → ⚙ → Install Plugin from Disk…**
 ([SETUP step 2](SETUP.md#2-install-the-plugin)). **New here? Follow [SETUP.md](SETUP.md)**
@@ -20,14 +20,14 @@ from [Releases](../../releases) and install it with **Settings → Plugins → �
 
 ## Demo
 
-![Demo: Claude adds an endpoint from the VS Code Embed panel, and a click on its file link opens the new lines in IntelliJ's editor](docs/images/demo.gif)
+![Demo: Claude adds an endpoint from the plugin's panel, and a click on its file link opens the new lines in IntelliJ's editor](docs/images/demo.gif)
 
 ## Screenshots
 
 A new Claude Code tab next to IntelliJ's editor. The file open in IntelliJ already shows in Claude Code's context
 chip:
 
-![A new Claude Code tab in the VS Code Embed tool window, beside IntelliJ's editor](docs/images/screenshot-new-session.png)
+![A new Claude Code tab in the plugin's tool window, beside IntelliJ's editor](docs/images/screenshot-new-session.png)
 
 Claude at work: its edits and the commands it runs, with several conversations open as tabs:
 
@@ -39,7 +39,7 @@ Claude's answer. Its file links, such as `HelloWorldController.java`, open in In
 
 ## What it does
 
-- **A tool window with VS Code web** (**View → Tool Windows → VS Code Embed**). The plugin starts VS Code web for you
+- **A tool window with VS Code web** (**View → Tool Windows → Claude Code GUI: VS Code Embed**). The plugin starts VS Code web for you
   (`code serve-web` on `127.0.0.1`, on a free port of its own, protected by a random token in `~/.vscode-embed/token`) and stops it when
   IntelliJ quits. **↻ Reload** in the title bar reloads the page (and starts VS Code web if it stopped);
   **Restart** (title bar or ⚙ menu) stops and starts VS Code web.
@@ -107,7 +107,7 @@ The full story, including what didn't work and how it was tested: [docs/HOW-IT-W
 
 ## Privacy
 
-VS Code Embed collects nothing and sends nothing anywhere: no telemetry, no analytics, no accounts. It talks only to
+The plugin collects nothing and sends nothing anywhere: no telemetry, no analytics, no accounts. It talks only to
 VS Code web and IntelliJ's MCP server, both on `127.0.0.1`. What Claude Code, VS Code and IntelliJ themselves send is
 governed by their own settings and terms. Details: [PRIVACY.md](PRIVACY.md).
 
@@ -116,12 +116,12 @@ governed by their own settings and terms. Details: [PRIVACY.md](PRIVACY.md).
 Claude Code hides its microphone in remote sessions, and VS Code web counts as one, even though its server is your own
 Mac. Until Anthropic changes that ([anthropics/claude-code#97939](https://github.com/anthropics/claude-code/issues/97939),
 [#108598](https://github.com/anthropics/claude-code/issues/108598)), use dictation in desktop VS Code or the `claude` CLI
-(`/voice`), or your Mac's own dictation (press 🌐/fn twice) in Claude's message box. VS Code Embed doesn't modify Claude Code.
+(`/voice`), or your Mac's own dictation (press 🌐/fn twice) in Claude's message box. The plugin doesn't modify Claude Code.
 
 ## VS Code Server license
 
 `code serve-web` downloads and runs Microsoft's VS Code Server, which has its own
-[license terms](https://aka.ms/vscode-server-license). VS Code Embed starts it for you; using it means accepting those terms.
+[license terms](https://aka.ms/vscode-server-license). The plugin starts it for you; using it means accepting those terms.
 
 ## Build
 

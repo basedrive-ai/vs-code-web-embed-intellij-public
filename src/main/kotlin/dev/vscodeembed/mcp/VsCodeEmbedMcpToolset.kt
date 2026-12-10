@@ -22,7 +22,7 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 
 /**
- * VS Code Embed's tools on IntelliJ's MCP server. VS Code Embed Bridge (the VS Code web extension) uses them to open files
+ * The plugin's tools on IntelliJ's MCP server. VS Code Embed Bridge (the VS Code web extension) uses them to open files
  * in the IDE at a line (the built-in `open_file_in_editor` has no line parameter) and, through the one internal tool
  * `vscodeembed_bridge`, to long-poll the IDE's events (mentions, current editor, commands) and to report its view.
  * The first two tools are also useful to assistants; the internal one needs the bridge's key ([IdeLink]). Tools for
@@ -54,7 +54,7 @@ class VsCodeEmbedMcpToolset : McpToolset {
     }
 
     @McpTool(name = "vscodeembed_add_to_claude_code")
-    @McpDescription(description = "Adds a file, folder or line range to Claude Code's message box in the VS Code Embed " +
+    @McpDescription(description = "Adds a file, folder or line range to Claude Code's message box in the Claude Code GUI " +
         "panel, as an @-mention (same as the Add to Claude Code action). Without filePath, uses the current " +
         "editor: its selected lines, or the whole file.")
     suspend fun vscodeembed_add_to_claude_code(
@@ -81,7 +81,7 @@ class VsCodeEmbedMcpToolset : McpToolset {
     }
 
     @McpTool(name = "vscodeembed_bridge")
-    @McpDescription(description = "Internal to VS Code Embed: its own VS Code extension talks to the IDE through this " +
+    @McpDescription(description = "Internal to the plugin: its own VS Code extension talks to the IDE through this " +
         "tool. Not for assistants or other clients: calls without the extension's key fail.")
     suspend fun vscodeembed_bridge(
         @McpDescription(description = "The extension's key") key: String,
@@ -93,7 +93,7 @@ class VsCodeEmbedMcpToolset : McpToolset {
         @McpDescription(description = "links: true = Claude Code's file links open in the IDE") toIde: Boolean = false,
         @McpDescription(description = "view: claude, split or editor") mode: String = "",
     ): String {
-        if (key != IdeLink.key) mcpFail("vscodeembed_bridge is internal to VS Code Embed and can't be called directly")
+        if (key != IdeLink.key) mcpFail("vscodeembed_bridge is internal to the plugin and can't be called directly")
         return when (op) {
             // {mentions: [{path, startLine, endLine}], commands: [{id, command, args}], editor: {...} or null}
             "events" -> events().take(sinceEditor, timeoutSeconds.coerceIn(1, 50) * 1000L)
@@ -109,7 +109,7 @@ class VsCodeEmbedMcpToolset : McpToolset {
             // how the bridge arranged VS Code's editor groups: in "claude" the panel covers all of VS Code but Claude Code
             "view" -> {
                 if (mode !in BrowserPanel.VIEWS) mcpFail("Unknown view: $mode")
-                val panel = panel() ?: mcpFail("No VS Code Embed panel")
+                val panel = panel() ?: mcpFail("No Claude Code GUI panel")
                 panel.setView(mode)
                 "ok"
             }

@@ -21,7 +21,7 @@ object Guide {
     internal const val RESOURCE = "/guide/SETUP.md"
 
     /** The tab's title. */
-    private const val NAME = "VS Code Embed Guide.md"
+    private const val NAME = "Claude Code GUI Guide.md"
 
     /** The guide's Markdown; null if the plugin was built without it. */
     internal fun text(): String? =
@@ -31,7 +31,7 @@ object Guide {
     private val file by lazy {
         val type = FileTypeManager.getInstance().getFileTypeByFileName(NAME).takeUnless { it is UnknownFileType }
         // a document takes \n only: the file may have been checked out with Windows line ends
-        val text = StringUtil.convertLineSeparators(text() ?: "The guide is missing from this build of VS Code Embed.")
+        val text = StringUtil.convertLineSeparators(text() ?: "The guide is missing from this build of the plugin.")
         LightVirtualFile(NAME, type ?: PlainTextFileType.INSTANCE, text).apply { isWritable = false }
     }
 

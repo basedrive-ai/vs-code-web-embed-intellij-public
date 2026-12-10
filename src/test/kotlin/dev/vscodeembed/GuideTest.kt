@@ -14,7 +14,7 @@ class GuideTest {
         val guide = Guide.text()
         assertNotNull(guide, "${Guide.RESOURCE} is not in the plugin")
         guide!!
-        assertTrue(guide.startsWith("# Setting up VS Code Embed"), guide.take(80))
+        assertTrue(guide.startsWith("# Setting up Claude Code GUI: VS Code Embed"), guide.take(80))
         assertEquals(File("SETUP.md").readText(), guide) // tests run in the project's folder
     }
 

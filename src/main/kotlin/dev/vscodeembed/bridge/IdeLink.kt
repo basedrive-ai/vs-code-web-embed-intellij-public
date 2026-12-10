@@ -17,7 +17,7 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.writeText
 
 /**
- * How the bridge in VS Code web finds this IDE. For each project with a VS Code Embed panel the plugin writes
+ * How the bridge in VS Code web finds this IDE. For each project that has the plugin's panel, the plugin writes
  * `~/.vscode-embed/ide/<hash of the project path>.json` with the address of this IDE's MCP server (its port can differ
  * from the default, e.g. with two IDEs running), this IDE's name, and [key]. The bridge reads the file for the folder
  * it has open (`bridge/lib/ide-link.js`).

@@ -112,7 +112,7 @@ internal class MouseOverBrowser(private val browser: JComponent, parent: Disposa
                 val window = catchers[balloon] ?: try {
                     catcher(owner).also { catchers[balloon] = it }
                 } catch (e: RuntimeException) {
-                    LOG.info("VS Code Embed: no window for the mouse over the IDE's balloons ($e)")
+                    LOG.info("Claude Code GUI: no window for the mouse over the IDE's balloons ($e)")
                     unsupported = true
                     closeAll()
                     return

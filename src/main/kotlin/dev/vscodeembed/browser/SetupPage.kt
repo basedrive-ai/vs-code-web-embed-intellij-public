@@ -23,7 +23,7 @@ import javax.swing.JPanel
 import javax.swing.JProgressBar
 import javax.swing.ScrollPaneConstants
 
-/** What VS Code Embed needs, as found on this machine. Checking reads files and settings only: call it off the EDT. */
+/** What the plugin needs, as found on this machine. Checking reads files and settings only: call it off the EDT. */
 internal data class Setup(val vsCode: Boolean, val mcpServer: Boolean, val claudeCode: Boolean) {
 
     /** How many of the three are in place. */
@@ -102,7 +102,7 @@ internal object SetupPage {
     }
 
     internal const val DOWNLOAD_WHOSE = "This is Visual Studio Code's own web version (VS Code Server), made by Microsoft. " +
-        "Your VS Code is downloading it itself, from Microsoft's servers. It is not VS Code Embed's software: the " +
+        "Your VS Code is downloading it itself, from Microsoft's servers. It is not this plugin's software: the " +
         "plugin only asked VS Code to start it, and downloads nothing of its own."
     internal const val DOWNLOAD_WAIT = "This happens once and takes a few minutes, often 3 to 5 depending on your " +
         "connection. There is nothing you need to do: Claude Code opens here by itself when it is done, and you can " +
@@ -134,7 +134,7 @@ internal object SetupPage {
         onGuide: () -> Unit,
     ): JComponent = centered(panel {
         val ide = ApplicationNamesInfo.getInstance().fullProductName
-        row { label("Set up VS Code Embed").applyToComponent { font = JBFont.h2() } }
+        row { label("Set up Claude Code GUI").applyToComponent { font = JBFont.h2() } }
         row {
             text(
                 if (setup.ready == 3) "Everything is in place." else "${setup.ready} of 3 ready. Each is needed once; this " +
@@ -158,7 +158,7 @@ internal object SetupPage {
 
         step(
             setup.vsCode, "Visual Studio Code",
-            if (setup.vsCode) "Installed." else "Not found. VS Code Embed runs VS Code web from your Visual Studio Code " +
+            if (setup.vsCode) "Installed." else "Not found. The plugin runs VS Code web from your Visual Studio Code " +
                 "installation. Install it; this page notices when it's there.",
             Action("Download Visual Studio Code") { BrowserUtil.browse(VS_CODE_DOWNLOAD) },
         )
@@ -182,7 +182,7 @@ internal object SetupPage {
 
         row {
             if (onContinue != null) {
-                button(if (setup.ready == 3) "Open VS Code Embed" else "Continue Anyway") { onContinue() }
+                button(if (setup.ready == 3) "Open Claude Code GUI" else "Continue Anyway") { onContinue() }
             }
             button("Check Again") { onCheckAgain() }
             link("Step-by-step guide") { onGuide() }

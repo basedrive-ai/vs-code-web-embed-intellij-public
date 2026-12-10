@@ -15,7 +15,7 @@ import java.net.http.HttpResponse
 /**
  * [VsCodeServer] against the real `code serve-web`: `./gradlew integrationTest` (not part of `check`). It needs Visual
  * Studio Code, and starts a VS Code web on a free port for a few seconds. The Gradle task points `user.home` at a
- * folder under `build/`, so the token, the record and the bridge of your own VS Code Embed are left alone.
+ * folder under `build/`, so the token, the record and the bridge of your own installation are left alone.
  */
 @Tag("integration")
 class VsCodeServerIntegrationTest {
@@ -52,7 +52,7 @@ class VsCodeServerIntegrationTest {
             assertEquals(port, record.port)
             assertTrue(record.isAlive())
 
-            // another IDE's VS Code Embed uses the same one instead of starting a second
+            // the plugin in another IDE uses the same one instead of starting a second
             assertEquals(address, otherIde.ensureRunning())
 
             // Restart, pressed in the other IDE, stops it

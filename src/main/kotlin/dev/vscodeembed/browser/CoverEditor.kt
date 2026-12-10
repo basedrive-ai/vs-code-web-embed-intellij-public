@@ -45,13 +45,13 @@ internal class CoverEditor(private val browser: JBCefBrowser, private val onNoRo
             ): Boolean {
                 if (message == null) return false
                 if (message.startsWith(ROOM_MARK)) {
-                    LOG.info("VS Code Embed: ${message.removePrefix(ROOM_MARK)}")
+                    LOG.info("Claude Code GUI: ${message.removePrefix(ROOM_MARK)}")
                     onNoRoom()
                     return true
                 }
                 if (!message.startsWith(MARK)) return false
                 val result = message.removePrefix(MARK)
-                if (isFailure(result)) LOG.warn("VS Code Embed: $result (has VS Code web changed its page?)") else LOG.info("VS Code Embed: $result")
+                if (isFailure(result)) LOG.warn("Claude Code GUI: $result (has VS Code web changed its page?)") else LOG.info("Claude Code GUI: $result")
                 return true
             }
         }, browser.cefBrowser)

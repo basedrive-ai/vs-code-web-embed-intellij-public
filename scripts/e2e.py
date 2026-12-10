@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""End-to-end check of VS Code Embed, driven through IntelliJ's MCP server; nothing to click.
+"""End-to-end check of the plugin (Claude Code GUI: VS Code Embed), driven through IntelliJ's MCP server; nothing to click.
 
-Needs the IDE running with the plugin and its MCP server on, the VS Code Embed panel open on the project to test in
+Needs the IDE running with the plugin and its MCP server on, the plugin's panel open on the project to test in
 (default: the current directory), and the IDE's registry key vscodeembed.dev.tools on (Help | Find Action |
 Registry...): the checks that look inside VS Code web use the plugin's development tools. For each case it asks the
 IDE to add something to Claude Code, then waits for the bridge's log (VS Code web's "VS Code Embed" output channel)

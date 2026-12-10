@@ -114,7 +114,7 @@ class VsCodeServer : Disposable {
         "http://$HOST:$port"
     }
 
-    /** A VS Code web another IDE's VS Code Embed started (or this one, before a crash) that still runs. */
+    /** A VS Code web the plugin in another IDE started (or this one, before a crash) that still runs. */
     private fun startedElsewhere(): ServerRecord? =
         ServerRecord.read(RECORD_FILE)?.takeIf { it.isAlive() && isListening(it.port) }
 
@@ -157,7 +157,7 @@ class VsCodeServer : Disposable {
             when (answerOf(response.statusCode(), response.body())) {
                 Answer.VS_CODE -> true
                 Answer.WRONG_TOKEN -> throw IOException(
-                    "VS Code web on port $port didn't accept VS Code Embed's token. Press Restart VS Code Web in the " +
+                    "VS Code web on port $port didn't accept the plugin's token. Press Restart VS Code Web in the " +
                         "panel's title bar.",
                 )
                 Answer.DOWNLOAD_FAILED -> throw IOException(
@@ -244,7 +244,7 @@ class VsCodeServer : Disposable {
     }
 
     /**
-     * For Restart: stops VS Code web, whether this IDE started it or another IDE's VS Code Embed did, and waits (up to
+     * For Restart: stops VS Code web, whether this IDE started it or the plugin in another IDE did, and waits (up to
      * 10 s) until its port is free. Blocking.
      */
     fun stop() {

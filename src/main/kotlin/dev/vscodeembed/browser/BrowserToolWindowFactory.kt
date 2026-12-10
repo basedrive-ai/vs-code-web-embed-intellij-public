@@ -13,7 +13,7 @@ import com.intellij.ui.jcef.JBCefApp
 import dev.vscodeembed.ActionIds
 import javax.swing.SwingConstants
 
-/** Creates the VS Code Embed tool window: the [BrowserPanel], its title-bar buttons and its ⚙ menu. */
+/** Creates the plugin's tool window: the [BrowserPanel], its title-bar buttons and its ⚙ menu. */
 class BrowserToolWindowFactory : ToolWindowFactory, DumbAware {
 
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {

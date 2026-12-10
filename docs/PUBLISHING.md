@@ -1,4 +1,4 @@
-# Publishing VS Code Embed
+# Publishing Claude Code GUI: VS Code Embed
 
 For maintainers: how a release gets to the JetBrains Marketplace and GitHub.
 

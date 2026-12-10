@@ -38,7 +38,7 @@ internal class LinkInterceptor(private val project: Project, private val browser
                 val href = message.removePrefix(MARK)
                 IdeOpener.openLink(project, href) { opened ->
                     if (!opened) {
-                        LOG.info("VS Code Embed: not a file here, handing the link back to Claude Code: $href")
+                        LOG.info("Claude Code GUI: not a file here, handing the link back to Claude Code: $href")
                         replay(source)
                     }
                 }

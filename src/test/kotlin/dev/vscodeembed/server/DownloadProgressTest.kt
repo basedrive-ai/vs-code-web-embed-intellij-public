@@ -68,7 +68,7 @@ class DownloadProgressTest {
     @Test
     fun `the page says whose software is being downloaded, and that it isn't the plugin's`() {
         assertTrue("Microsoft" in SetupPage.DOWNLOAD_WHOSE)
-        assertTrue("not VS Code Embed's software" in SetupPage.DOWNLOAD_WHOSE)
+        assertTrue("not this plugin's software" in SetupPage.DOWNLOAD_WHOSE)
         assertTrue("once" in SetupPage.DOWNLOAD_WAIT && "minutes" in SetupPage.DOWNLOAD_WAIT)
     }
 }

@@ -13,7 +13,7 @@ import dev.vscodeembed.server.VsCodeCli
 import dev.vscodeembed.server.VsCodeServer
 
 /**
- * The state of everything VS Code Embed depends on, as text to paste into a bug report (Copy Diagnostics in the
+ * The state of everything the plugin depends on, as text to paste into a bug report (Copy Diagnostics in the
  * panel's ⚙ menu). Never contains the access token or the bridge's key; paths are shortened to `~`.
  */
 internal object Diagnostics {
@@ -65,7 +65,7 @@ internal object Diagnostics {
 
     fun format(facts: Facts, home: String = System.getProperty("user.home")): String = with(facts) {
         listOf(
-            "VS Code Embed $plugin",
+            "Claude Code GUI: VS Code Embed $plugin",
             "IDE: $ide",
             "OS: $os",
             "Embedded Chromium: $chromium",
